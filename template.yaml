@@ -2,23 +2,8 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: CommunityVoice AI - website (S3 + CloudFront) and API (API Gateway + Lambda + Bedrock)
 
-# ---------------------------------------------------------------------------
-# Parameters: the few settings a person may want to change.
-# ---------------------------------------------------------------------------
-Parameters:
-  ThrottleRate:
-    Type: Number
-    Default: 2
-    Description: Allowed requests per second (all visitors together).
-  ThrottleBurst:
-    Type: Number
-    Default: 5
-    Description: Short burst allowance.
-  DailyQuota:
-    Type: Number
-    Default: 500
-    Description: Maximum API requests per day (protects the Bedrock bill).
-
+# Settings you may want to change are marked with comments:
+#   MODEL_ID (AI model)  and  UsagePlan Throttle/Quota (cost protection).
 Globals:
   Function:
     Runtime: python3.12
@@ -198,11 +183,12 @@ Resources:
       ApiStages:
         - ApiId: !Ref CvApi
           Stage: prod
+      # Cost protection. Change the numbers here and redeploy.
       Throttle:
-        RateLimit: !Ref ThrottleRate
-        BurstLimit: !Ref ThrottleBurst
+        RateLimit: 2      # requests per second, all visitors together
+        BurstLimit: 5     # short burst allowance
       Quota:
-        Limit: !Ref DailyQuota
+        Limit: 200        # requests per day (about USD 0.45/day at most on Nova 2 Lite)
         Period: DAY
 
   UsagePlanKey:
