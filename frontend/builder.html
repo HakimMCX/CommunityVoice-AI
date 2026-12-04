@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report Builder - CommunityVoice AI</title>
+  <meta name="description" content="Prepare a clear complaint report in Bahasa Melayu and English. CommunityVoice AI never submits anything to the authorities.">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/theme.js"></script>
+  <script src="js/i18n.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/builder.js" defer></script>
+</head>
+<body data-title-key="builder.title">
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to main content</a>
+
+  <div class="disclaimer-strip" role="note">
+    <p data-i18n="disclaimer">CommunityVoice AI helps you prepare your report. It does not submit anything to the authorities.</p>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Community<span>Voice</span>&nbsp;AI</a>
+      <div class="nav-row">
+        <nav aria-label="Main navigation" data-i18n-aria-label="nav.label">
+          <ul class="nav-list">
+            <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+            <li><a href="builder.html" aria-current="page" data-i18n="nav.builder">Report Builder</a></li>
+            <li><a href="examples.html" data-i18n="nav.examples">Examples</a></li>
+            <li><a href="how-it-works.html" data-i18n="nav.how">How It Works</a></li>
+          </ul>
+        </nav>
+        <div class="header-controls">
+          <div class="toggle-group" role="group" aria-label="Theme" data-i18n-aria-label="theme.label">
+            <button type="button" data-set-theme="light" aria-pressed="true" data-i18n="theme.light">Light</button>
+            <button type="button" data-set-theme="dark" aria-pressed="false" data-i18n="theme.dark">Dark</button>
+          </div>
+          <div class="toggle-group" role="group" aria-label="Language" data-i18n-aria-label="lang.label">
+            <button type="button" data-set-lang="ms" aria-pressed="false" lang="ms">BM</button>
+            <button type="button" data-set-lang="en" aria-pressed="true" lang="en">EN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <h1 data-i18n="builder.heading">Report Builder</h1>
+    <p class="lead" data-i18n="builder.intro">Describe the issue, answer a few short questions, then review your report in Bahasa Melayu and English.</p>
+
+    <!-- Emergency banner: shown FIRST, above everything else, when the issue looks urgent -->
+    <div id="emergency-banner" class="emergency" role="alert" tabindex="-1" hidden>
+      <p id="emergency-text"></p>
+    </div>
+
+    <!-- Screen-reader announcements for AI results -->
+    <p id="live-status" class="visually-hidden" aria-live="polite"></p>
+
+    <div class="builder-grid">
+      <div class="left-col">
+        <!-- STEP 1: Describe the issue -->
+        <section class="card" aria-labelledby="step1-title">
+          <h2 id="step1-title" data-i18n="builder.step1">1. Describe the issue</h2>
+          <form id="describe-form" novalidate>
+            <fieldset>
+              <legend data-i18n="builder.categoryLegend">Category (optional)</legend>
+              <p class="help" data-i18n="builder.categoryHelp">Choose one if you know it. The AI will also suggest a category.</p>
+              <div class="chips" id="hint-chips"></div>
+            </fieldset>
+
+            <div class="field">
+              <label for="description" data-i18n="builder.descLabel">Describe the problem</label>
+              <p class="help" id="desc-help" data-i18n="builder.descHelp">Use your own words. Do not include IC numbers, phone numbers or other sensitive personal details.</p>
+              <textarea id="description" name="description" maxlength="1500" rows="6" required
+                aria-describedby="desc-help desc-count" data-i18n-placeholder="builder.descPlaceholder"></textarea>
+              <p id="desc-count" class="counter">0 / 1500</p>
+            </div>
+
+            <div class="field">
+              <label for="location" data-i18n="builder.locationLabel">Location (optional)</label>
+              <p class="help" id="loc-help" data-i18n="builder.locationHelp">Street name, taman, landmark or area.</p>
+              <input type="text" id="location" name="location" maxlength="200" autocomplete="off" aria-describedby="loc-help">
+            </div>
+
+            <div class="field">
+              <label for="date-noticed" data-i18n="builder.dateLabel">Date noticed (optional)</label>
+              <input type="date" id="date-noticed" name="date_noticed">
+            </div>
+
+            <button type="submit" id="generate-btn" class="btn btn-primary btn-block">
+              <span data-i18n="builder.generate">Generate Report</span>
+            </button>
+            <p id="form-status" class="status" role="status"></p>
+          </form>
+        </section>
+
+        <!-- STEP 2: Missing information (shown after analysis) -->
+        <section class="card" id="step2" aria-labelledby="step2-title" hidden>
+          <h2 id="step2-title" data-i18n="step2.heading">2. Missing information</h2>
+
+          <div>
+            <h3 data-i18n="step2.categoryTitle">Suggested category</h3>
+            <p class="help" data-i18n="step2.categoryHelp">This is an AI suggestion. If it is wrong, choose the correct category below.</p>
+            <fieldset>
+              <legend class="visually-hidden" data-i18n="step2.categoryLegend">Correct the category</legend>
+              <div class="chips" id="final-chips"></div>
+            </fieldset>
+          </div>
+
+          <hr class="divider">
+
+          <div id="assistant">
+            <h3 data-i18n="step2.assistantTitle">Follow-up assistant</h3>
+            <p class="help" data-i18n="step2.assistantIntro">Answer one question at a time. If you do not know, choose Skip. Never guess.</p>
+            <ol class="chat-log" id="chat-log"></ol>
+            <form id="assistant-form" novalidate>
+              <p class="assistant-question" id="assistant-question"></p>
+              <label for="assistant-input" data-i18n="step2.answerLabel">Your answer</label>
+              <input type="text" id="assistant-input" maxlength="300" autocomplete="off" aria-describedby="assistant-question">
+              <div class="btn-row" style="margin-top:8px">
+                <button type="submit" class="btn btn-primary" data-i18n="step2.answer">Answer</button>
+                <button type="button" class="btn" id="skip-btn" data-i18n="step2.skip">Skip</button>
+              </div>
+            </form>
+            <p id="assistant-done" class="status info" hidden></p>
+          </div>
+
+          <details id="checklist-details">
+            <summary data-i18n="step2.checklistSummary">Show the missing information checklist</summary>
+            <p class="help" data-i18n="step2.checklistHelp">You can also fill in any missing detail here.</p>
+            <div id="checklist"></div>
+          </details>
+
+          <hr class="divider">
+          <button type="button" id="update-btn" class="btn btn-primary btn-block">
+            <span data-i18n="step2.update">Update Report</span>
+          </button>
+          <p id="update-status" class="status" role="status"></p>
+        </section>
+      </div>
+
+      <!-- RIGHT: Your report -->
+      <section class="card" aria-labelledby="report-title">
+        <h2 id="report-title" data-i18n="report.heading">Your report</h2>
+
+        <div id="empty-state" class="empty-state">
+          <p data-i18n="report.empty">Your report will appear here after you describe the issue and choose Generate Report.</p>
+        </div>
+
+        <div id="report" hidden>
+          <!-- Readiness checker -->
+          <div class="readiness">
+            <div class="score-line">
+              <span><span data-i18n="report.completeness">Completeness</span>: <span class="score" id="score">0%</span></span>
+              <span class="badge" id="status-badge"></span>
+            </div>
+            <div class="progress" role="progressbar" id="progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+              data-i18n-aria-label="report.progressLabel">
+              <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <p class="small"><strong data-i18n="report.clarity">Clarity</strong>: <span id="clarity"></span></p>
+            <p class="small" style="margin-bottom:4px"><strong data-i18n="report.stillMissing">Still missing</strong>:</p>
+            <ul class="plain-list small" id="missing-list"></ul>
+            <p class="small muted" style="margin:8px 0 0" data-i18n="report.guidance">This status is guidance only. It does not guarantee that an authority will accept the complaint.</p>
+          </div>
+
+          <!-- Language tabs -->
+          <div class="tabs" role="tablist" data-i18n-aria-label="report.tabsLabel" aria-label="Report language">
+            <button type="button" class="tab" role="tab" id="tab-ms" aria-controls="report-panel" data-tab="ms" data-i18n="report.tabMs">BM</button>
+            <button type="button" class="tab" role="tab" id="tab-en" aria-controls="report-panel" data-tab="en" data-i18n="report.tabEn">EN</button>
+            <button type="button" class="tab" role="tab" id="tab-both" aria-controls="report-panel" data-tab="both" data-i18n="report.tabBoth">Both</button>
+          </div>
+          <div id="report-panel" role="tabpanel" tabindex="0"></div>
+          <p class="small muted" data-i18n="report.placeholderHint">Text in [square brackets] is missing information. Replace it before you use the report.</p>
+
+          <div class="info-block">
+            <h3 data-i18n="report.category">Suggested category</h3>
+            <p id="report-category"></p>
+          </div>
+
+          <div class="info-block">
+            <h3 data-i18n="report.channels">Possible reporting channels</h3>
+            <p class="small muted" data-i18n="report.channelsIntro">These are general types of channels, not confirmed contacts.</p>
+            <ul class="plain-list" id="channels"></ul>
+            <p class="verify-note" id="verify-note"></p>
+          </div>
+
+          <div class="info-block">
+            <h3 data-i18n="report.suggestions">Suggestions for improvement</h3>
+            <ul class="plain-list" id="suggestions"></ul>
+          </div>
+
+          <div class="info-block">
+            <h3 data-i18n="report.actions">Use your report</h3>
+            <div class="btn-row">
+              <button type="button" class="btn" id="copy-btn" data-i18n="report.copy">Copy Report</button>
+              <button type="button" class="btn" id="pdf-btn" data-i18n="report.pdf">Download PDF</button>
+              <a class="btn" id="whatsapp-link" href="#" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="report.whatsapp">Share to WhatsApp</span>
+                <span class="visually-hidden" data-i18n="report.newWindow">(opens in a new window)</span>
+              </a>
+              <a class="btn" id="email-link" href="#" data-i18n="report.email">Email</a>
+            </div>
+            <p id="action-status" class="status" role="status"></p>
+            <p class="small muted" data-i18n="report.pdfHelp">Download PDF opens the print window. Choose "Save as PDF" as the printer.</p>
+            <p class="small muted" data-i18n="report.notSent">Nothing is sent to any authority. You decide where to send your report.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div><h2 data-i18n="footer.bedrock">Built with Amazon Bedrock</h2><p data-i18n="footer.bedrockText"></p></div>
+      <div><h2 data-i18n="footer.privacyTitle">Privacy notice</h2><p data-i18n="footer.privacy"></p></div>
+      <div><h2 data-i18n="footer.disclaimerTitle">Disclaimer</h2><p data-i18n="footer.disclaimer"></p></div>
+    </div>
+  </footer>
+
+  <!-- Filled just before printing (Download PDF). Hidden on screen. -->
+  <div id="print-area" aria-hidden="true"></div>
+</body>
+</html>

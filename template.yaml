@@ -1,0 +1,230 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CommunityVoice AI - website (S3 + CloudFront) and API (API Gateway + Lambda + Bedrock)
+
+# ---------------------------------------------------------------------------
+# Parameters: the few settings a person may want to change.
+# ---------------------------------------------------------------------------
+Parameters:
+  ThrottleRate:
+    Type: Number
+    Default: 2
+    Description: Allowed requests per second (all visitors together).
+  ThrottleBurst:
+    Type: Number
+    Default: 5
+    Description: Short burst allowance.
+  DailyQuota:
+    Type: Number
+    Default: 500
+    Description: Maximum API requests per day (protects the Bedrock bill).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    Timeout: 28            # API Gateway gives up at 29 seconds
+    MemorySize: 256
+
+Resources:
+  # -------------------------------------------------------------------------
+  # Website storage (private) and CloudFront (public HTTPS)
+  # -------------------------------------------------------------------------
+  WebsiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  CloudFrontOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-oac'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: CommunityVoice AI website
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: website-bucket
+            DomainName: !GetAtt WebsiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt CloudFrontOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: website-bucket
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods: [GET, HEAD]
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # SecurityHeadersPolicy
+        CacheBehaviors:
+          # config.json holds the API URL, so never serve an old cached copy.
+          - PathPattern: /config.json
+            TargetOriginId: website-bucket
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            AllowedMethods: [GET, HEAD]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # CachingDisabled
+            ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+
+  # Lets only this CloudFront distribution read the bucket.
+  WebsiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebsiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${WebsiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # -------------------------------------------------------------------------
+  # API: API Gateway (REST) -> Lambda -> Bedrock
+  #
+  # CORS without a circular dependency: CloudFront is created FIRST (it does
+  # not depend on the API). The API and Lambda then read the CloudFront
+  # domain name. Only that exact website address is allowed, never "*".
+  # -------------------------------------------------------------------------
+  CvApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Cors:
+        AllowOrigin: !Sub "'https://${Distribution.DomainName}'"
+        AllowHeaders: "'Content-Type,x-api-key'"
+        AllowMethods: "'POST,OPTIONS'"
+        MaxAge: 600
+      # Make error replies from API Gateway itself (for example 403 or 429)
+      # readable by the website too.
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'https://${Distribution.DomainName}'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'https://${Distribution.DomainName}'"
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 14
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: LogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: backend/
+      Handler: app.handler
+      Environment:
+        Variables:
+          # THE ONE PLACE TO CHOOSE THE AI MODEL. Change it here and redeploy.
+          # Now: Amazon Nova 2 Lite (approved fallback), because this sandbox
+          # account has not submitted the Anthropic use case form yet.
+          # Claude Haiku 4.5 (default choice, once the form is approved):
+          #   global.anthropic.claude-haiku-4-5-20251001-v1:0
+          # Check IDs: aws bedrock list-inference-profiles --region ap-southeast-5
+          MODEL_ID: global.amazon.nova-2-lite-v1:0
+          ALLOWED_ORIGIN: !Sub 'https://${Distribution.DomainName}'
+      Policies:
+        # Only permission: call Bedrock models. Nothing else.
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
+                - 'arn:aws:bedrock:*::foundation-model/*'
+                # Global cross-Region profiles use a Region-less model ARN.
+                - 'arn:aws:bedrock:::foundation-model/*'
+      Events:
+        Analyze:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CvApi
+            Path: /analyze
+            Method: POST
+            Auth:
+              ApiKeyRequired: true
+        Generate:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CvApi
+            Path: /generate
+            Method: POST
+            Auth:
+              ApiKeyRequired: true
+
+  # API key + usage plan = basic rate limiting. The key is visible in the
+  # website, so it is NOT a secret.
+  ApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    Properties:
+      Enabled: true
+
+  UsagePlan:
+    Type: AWS::ApiGateway::UsagePlan
+    DependsOn: CvApiprodStage
+    Properties:
+      UsagePlanName: !Sub '${AWS::StackName}-plan'
+      ApiStages:
+        - ApiId: !Ref CvApi
+          Stage: prod
+      Throttle:
+        RateLimit: !Ref ThrottleRate
+        BurstLimit: !Ref ThrottleBurst
+      Quota:
+        Limit: !Ref DailyQuota
+        Period: DAY
+
+  UsagePlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref ApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref UsagePlan
+
+Outputs:
+  WebsiteUrl:
+    Description: Public HTTPS address of the website
+    Value: !Sub 'https://${Distribution.DomainName}'
+  ApiUrl:
+    Description: Base URL of the API
+    Value: !Sub 'https://${CvApi}.execute-api.${AWS::Region}.amazonaws.com/prod'
+  ApiKeyId:
+    Description: ID of the API key (the deploy script reads its value)
+    Value: !Ref ApiKey
+  BucketName:
+    Description: S3 bucket that holds the website files
+    Value: !Ref WebsiteBucket
+  DistributionId:
+    Description: CloudFront distribution ID (used to refresh the cache)
+    Value: !Ref Distribution

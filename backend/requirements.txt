@@ -1,0 +1,2 @@
+# boto3 is already included in the AWS Lambda Python runtime, so nothing to install.
+# Kept as an empty file on purpose so `sam build` has a requirements file to read.
