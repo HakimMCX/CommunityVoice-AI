@@ -12,6 +12,7 @@ import time
 import bedrock_client
 import prompts
 import scoring
+from bm_style import fix_bm
 from bedrock_client import BedrockError, call_json
 from channels import get_channels
 from constants import (
@@ -141,12 +142,13 @@ def handle_analyze(req: dict, deadline: float, usage: dict) -> dict:
         return _off_topic()
 
     details = scoring.merge_details(ai["details_present"], req["location"], req["date_noticed"], [])
+    ai_questions = [{**q, "question_ms": fix_bm(q["question_ms"])} for q in ai["follow_up_questions"]]
     return {
         "status": "ok",
         "category": _category(ai["category_id"]),
         "details_present": details,
         "missing_info": scoring.build_missing_info(details),
-        "follow_up_questions": scoring.build_follow_up_questions(details, ai["follow_up_questions"]),
+        "follow_up_questions": scoring.build_follow_up_questions(details, ai_questions),
         "suggested_channels": get_channels(ai["category_id"]),
         "verification_note_en": VERIFY_NOTE_EN,
         "verification_note_ms": VERIFY_NOTE_MS,
@@ -173,9 +175,20 @@ def handle_generate(req: dict, deadline: float, usage: dict) -> dict:
         ai["details_present"], req["location"], req["date_noticed"], req["answers"]
     )
     answer_text = " ".join(a["answer"] for a in req["answers"])
+
+    # BM clean-up: fix known wrong words the AI sometimes writes.
+    report_ms = {
+        "subject": fix_bm(ai["report_ms"]["subject"]),
+        "body": fix_bm(ai["report_ms"]["body"]),
+    }
+    # Suggestions: fixed text for each missing detail (from code) first,
+    # then at most 2 extra clarity tips from the AI. Maximum 5 in total.
+    ai_tips = [{"en": s["en"], "ms": fix_bm(s["ms"])} for s in ai["improvement_suggestions"][:2]]
+    suggestions = (scoring.build_suggestions(details) + ai_tips)[:5]
+
     return {
         "status": "ok",
-        "report_ms": _with_note(ai["report_ms"], NOT_SUBMITTED_MS),
+        "report_ms": _with_note(report_ms, NOT_SUBMITTED_MS),
         "report_en": _with_note(ai["report_en"], NOT_SUBMITTED_EN),
         # The user's chosen category is the final one (they can correct the AI).
         "suggested_category": req["category_id"],
@@ -185,7 +198,7 @@ def handle_generate(req: dict, deadline: float, usage: dict) -> dict:
         "suggested_channels": get_channels(req["category_id"]),
         "verification_note_en": VERIFY_NOTE_EN,
         "verification_note_ms": VERIFY_NOTE_MS,
-        "improvement_suggestions": ai["improvement_suggestions"],
+        "improvement_suggestions": suggestions,
         "emergency": _emergency(False, req["description"], answer_text),
         **_score_block(details, req["description"]),
     }

@@ -77,6 +77,15 @@ def build_missing_info(details: dict) -> list:
     return missing
 
 
+def build_suggestions(details: dict) -> list:
+    """Fixed, checked EN/BM suggestions for each missing detail (not written by the AI)."""
+    return [
+        {"en": DETAILS[key]["suggest_en"], "ms": DETAILS[key]["suggest_ms"]}
+        for key in DETAIL_KEYS
+        if not details.get(key)
+    ]
+
+
 def build_follow_up_questions(details: dict, ai_questions: list, limit: int = 4) -> list:
     """Ask only about missing details. Use the AI's wording when it gave a
     usable question, otherwise use our standard question."""

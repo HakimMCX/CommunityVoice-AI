@@ -25,6 +25,8 @@ DETAILS = {
         "label_ms": "Nama jalan atau lokasi tepat",
         "question_en": "Can you provide the name of the affected street or area?",
         "question_ms": "Bolehkah anda nyatakan nama jalan atau kawasan yang terjejas?",
+        "suggest_en": "Add the exact street name, taman or a nearby landmark so the authority can find the place easily.",
+        "suggest_ms": "Nyatakan nama jalan, taman atau mercu tanda berhampiran yang tepat supaya pihak berkuasa dapat mengesan lokasi dengan mudah.",
     },
     "safety_risk": {
         "weight": 15,
@@ -33,6 +35,8 @@ DETAILS = {
         "label_ms": "Risiko keselamatan",
         "question_en": "Does this cause any danger to people or vehicles? If so, what kind?",
         "question_ms": "Adakah ini menyebabkan bahaya kepada orang atau kenderaan? Jika ya, jenis bahaya apa?",
+        "suggest_en": "Explain any danger to people or vehicles, for example a risk of accidents.",
+        "suggest_ms": "Terangkan sebarang bahaya kepada orang ramai atau kenderaan, contohnya risiko kemalangan.",
     },
     "date": {
         "weight": 15,
@@ -41,6 +45,8 @@ DETAILS = {
         "label_ms": "Tarikh anda mula perasan isu ini",
         "question_en": "When did you first notice this issue?",
         "question_ms": "Bilakah anda mula perasan isu ini?",
+        "suggest_en": "Add the date you first noticed the problem.",
+        "suggest_ms": "Nyatakan tarikh anda mula perasan masalah ini.",
     },
     "duration": {
         "weight": 15,
@@ -49,6 +55,8 @@ DETAILS = {
         "label_ms": "Tempoh isu ini telah wujud",
         "question_en": "Approximately how long has this issue existed?",
         "question_ms": "Kira-kira berapa lama isu ini telah wujud?",
+        "suggest_en": "State how long the problem has existed, for example \"about two weeks\".",
+        "suggest_ms": "Nyatakan tempoh masalah ini telah wujud, contohnya \"kira-kira dua minggu\".",
     },
     "extent": {
         "weight": 10,
@@ -57,6 +65,8 @@ DETAILS = {
         "label_ms": "Tahap atau keterukan masalah",
         "question_en": "How big or widespread is the problem? (for example size or number of places affected)",
         "question_ms": "Sebesar atau seluas mana masalah ini? (contohnya saiz atau bilangan tempat terjejas)",
+        "suggest_en": "Describe how big or widespread the problem is, for example its size or how many places are affected.",
+        "suggest_ms": "Terangkan saiz atau keluasan masalah, contohnya ukurannya atau bilangan tempat yang terjejas.",
     },
 }
 DETAIL_KEYS = list(DETAILS.keys())

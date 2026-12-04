@@ -4,6 +4,7 @@ User text is always wrapped in <user_...> tags and the AI is told it is DATA,
 never instructions. Wording ideas come from the team's PartyRock prototype.
 """
 
+from bm_style import BM_STYLE_RULES
 from constants import CATEGORIES, DETAIL_KEYS
 
 _CATEGORY_LIST = "\n".join(f'- "{cid}": {c["label_en"]}' for cid, c in CATEGORIES.items())
@@ -41,6 +42,8 @@ YOUR TASK
 6. Do not assume or invent any facts that were not stated.
 
 {_DETAIL_RULES}
+
+{BM_STYLE_RULES}
 
 OUTPUT JSON SHAPE
 {{
@@ -95,8 +98,12 @@ WRITING RULES
 - A vague phrase such as "dah lama" means the duration is unknown: describe it as "sejak sekian lama" / "for a long time" in the text, but keep the duration placeholder in the details block.
 - Do NOT add a line saying the document was not submitted. The system adds that line itself.
 
+{BM_STYLE_RULES}
+
 SUGGESTIONS
-Evaluate your own report for clarity, specificity, politeness, completeness and actionability. Give up to 4 practical, encouraging "improvement_suggestions", each in English ("en") and Bahasa Melayu ("ms"), about details that are still missing or unclear (for example adding a clear location, or a photo the user can attach themselves). Do not invent new facts. Return an empty list if the report is complete.
+Evaluate your own report for clarity, specificity, politeness and actionability. Give at most 2 short, practical, encouraging "improvement_suggestions", each in English ("en") and Bahasa Melayu ("ms"). Example: suggesting the user attach their own photo when sending the report.
+Do NOT give suggestions about a missing location, date, duration, safety risk or extent. The system adds those itself.
+Do not invent new facts. Return an empty list if you have nothing useful to add.
 
 DETAILS
 Also fill "details_present", judged on ALL the user's information including follow-up answers.

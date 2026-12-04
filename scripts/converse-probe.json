@@ -1,5 +1,5 @@
 {
-  "modelId": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "modelId": "global.amazon.nova-2-lite-v1:0",
   "system": [{"text": "Return only a JSON object."}],
   "messages": [{"role": "user", "content": [{"text": "Return {\"ok\": true}"}]}],
   "inferenceConfig": {"maxTokens": 50, "temperature": 0.2}
