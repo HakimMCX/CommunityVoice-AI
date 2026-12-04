@@ -545,17 +545,42 @@
   }
 
   // ---- Actions ------------------------------------------------------------
+  /** Copy text to the clipboard, then call callback(true/false). */
+  function copyText(text, callback) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(
+        function () { callback(true); },
+        function () { callback(fallbackCopy(text)); }
+      );
+    } else {
+      callback(fallbackCopy(text));
+    }
+  }
+
   function onCopy() {
     if (!state.report) return;
-    var text = reportText(state.tab);
-    var done = function () { setStatus("action-status", "info", function () { return t("report.copied"); }); };
-    var failed = function () { setStatus("action-status", "error", function () { return t("report.copyFailed"); }); };
+    copyText(reportText(state.tab), function (ok) {
+      if (ok) setStatus("action-status", "info", function () { return t("report.copied"); });
+      else setStatus("action-status", "error", function () { return t("report.copyFailed"); });
+    });
+  }
 
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text) ? done() : failed(); });
-    } else {
-      fallbackCopy(text) ? done() : failed();
-    }
+  // Many email apps cut off very long mailto: links (about 2000 characters).
+  var MAILTO_LIMIT = 1800;
+
+  function onEmailClick(event) {
+    if (!state.report) { event.preventDefault(); return; }
+    if ($("email-link").href.length <= MAILTO_LIMIT) return; // short enough: open normally
+
+    // Long report: copy the full text first, then open a short email to paste into.
+    event.preventDefault();
+    var shortLink = "mailto:?subject=" + encodeURIComponent(reportSubject(state.tab)) +
+      "&body=" + encodeURIComponent(t("report.emailPaste"));
+    copyText(reportText(state.tab), function (ok) {
+      if (ok) setStatus("action-status", "info", function () { return t("report.emailCopied"); });
+      else setStatus("action-status", "error", function () { return t("report.copyFailed"); });
+      window.location.href = shortLink;
+    });
   }
 
   function fallbackCopy(text) {
@@ -572,22 +597,44 @@
     return ok;
   }
 
+  /** Today's date written out in the letter's own language, e.g. "5 Disember 2026". */
+  function letterDate(lang) {
+    var options = { day: "numeric", month: "long", year: "numeric" };
+    try {
+      return new Date().toLocaleDateString(lang === "ms" ? "ms-MY" : "en-GB", options);
+    } catch (e) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  /** For paper: each [placeholder] becomes a blank line to write on, with a small label. */
+  function appendForPrint(node, text) {
+    String(text).split(/(\[[^\]\n]{1,80}\])/).forEach(function (part, i) {
+      if (!part) return;
+      if (i % 2 === 0) { node.appendChild(document.createTextNode(part)); return; }
+      var blank = el("span", "print-blank");
+      blank.setAttribute("aria-hidden", "true");
+      node.appendChild(blank);
+      node.appendChild(el("span", "print-hint", "(" + part.slice(1, -1) + ")"));
+    });
+  }
+
+  /** Builds the printable letter(s). One page per language. */
   function fillPrintArea() {
     var area = $("print-area");
     clear(area);
     if (!state.report) return;
-    var today = new Date().toLocaleDateString(window.CV.lang() === "ms" ? "ms-MY" : "en-MY");
     var langs = state.tab === "both" ? ["ms", "en"] : [state.tab];
     langs.forEach(function (lang) {
       var r = reportFor(lang);
       var page = el("section", "print-letter");
       page.setAttribute("lang", lang);
-      var title = el("h1");
-      appendWithPlaceholders(title, r.subject);
-      page.appendChild(title);
-      page.appendChild(el("p", "print-meta", t("print.meta", { date: today })));
+      page.appendChild(el("p", "print-date", window.CV.tIn(lang, "print.date", { date: letterDate(lang) })));
+      var subject = el("h1", "print-subject");
+      appendForPrint(subject, r.subject);
+      page.appendChild(subject);
       var body = el("div", "print-body");
-      appendWithPlaceholders(body, r.body);
+      appendForPrint(body, r.body);
       page.appendChild(body);
       area.appendChild(page);
     });
@@ -629,6 +676,7 @@
     $("update-btn").addEventListener("click", onUpdateReport);
     $("copy-btn").addEventListener("click", onCopy);
     $("pdf-btn").addEventListener("click", onPrint);
+    $("email-link").addEventListener("click", onEmailClick);
     window.addEventListener("beforeprint", fillPrintArea);
 
     document.querySelectorAll("[role=tab]").forEach(function (tab) {
@@ -637,5 +685,28 @@
     });
 
     document.addEventListener("cv:langchange", onLanguageChange);
+    loadExampleFromUrl();
   });
+
+  // ---- Examples page: builder.html?example=roads ---------------------------
+  // Fills the form only. The user still chooses Generate Report (no automatic AI call).
+  var EXAMPLE_IDS = ["rubbish", "roads", "streetlights"];
+
+  function loadExampleFromUrl() {
+    var id = null;
+    try { id = new URLSearchParams(window.location.search).get("example"); } catch (e) { id = null; }
+    if (EXAMPLE_IDS.indexOf(id) === -1) return;
+
+    $("description").value = t("ex." + id + ".desc");
+    $("location").value = t("ex." + id + ".location");
+    renderChips("hint-chips", "hint", [""].concat(CATEGORY_IDS), id);
+    updateCounter();
+    setStatus("form-status", "info", function () { return t("builder.exampleLoaded"); });
+
+    // Remove ?example=... so refreshing the page does not reload the example over the user's edits.
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    $("description").focus();
+  }
 })();

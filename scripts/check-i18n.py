@@ -19,6 +19,8 @@ builder = open("frontend/js/builder.js", encoding="utf-8").read() + open("fronte
 used |= set(re.findall(r'\bt\("([\w.]+)"', builder))
 used |= set(re.findall(r'localError\("([\w.]+)"', builder))
 used |= set(re.findall(r'"(err\.\w+)"', builder))
+used |= set(re.findall(r'tIn\(\w+, "([\w.]+)"', builder))
+used |= {f"ex.{e}.{part}" for e in ["rubbish", "roads", "streetlights"] for part in ["desc", "location"]}
 # Keys built at run time
 used |= {f"cat.{c}" for c in ["unsure", "roads", "rubbish", "streetlights", "drains", "other"]}
 used |= {f"status.{s}" for s in ["needs_info", "almost", "ready"]}

@@ -128,6 +128,9 @@ a:hover { color: var(--primary-hover); }
   color: var(--text); text-decoration: none; border-radius: 6px;
 }
 .nav-list a:hover { background: var(--primary-soft); color: var(--text); }
+@media (max-width: 400px) {
+  .nav-list a { padding: 0 7px; }
+}
 .nav-list a[aria-current="page"] {
   color: var(--primary); font-weight: 600; box-shadow: inset 0 -3px 0 var(--primary);
 }
@@ -163,6 +166,12 @@ a:hover { color: var(--primary-hover); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 .btn-block { width: 100%; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Report actions: 2 equal columns on phones, a normal row on wider screens */
+@media (max-width: 599px) {
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .action-row .btn { width: 100%; padding: 10px 8px; text-align: center; }
+}
 
 .spinner {
   width: 18px; height: 18px; border-radius: 50%;
@@ -212,6 +221,12 @@ main { padding: 24px 0 40px; }
   text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
 }
 .impact-value { font-size: 1.4rem; font-weight: 700; }
+
+/* ---- Examples page -------------------------------------------------- */
+.example-grid { margin-bottom: 16px; }
+.example-card { display: flex; flex-direction: column; margin-bottom: 0; }
+.example-card .quote { margin-bottom: 12px; }
+.example-card .btn { margin-top: auto; }
 
 /* ---- Forms ---------------------------------------------------------- */
 label, legend { display: block; font-weight: 600; margin-bottom: 4px; }
@@ -296,6 +311,11 @@ mark.placeholder { background: var(--warn-bg); color: var(--warn-text); padding:
 .info-block h3 { margin-bottom: 8px; }
 .plain-list { margin: 0; padding-left: 20px; }
 .plain-list li { margin-bottom: 6px; }
+.channel-list { list-style: none; padding-left: 0; }
+.channel-list li {
+  border: 1px solid var(--border); border-left: 4px solid var(--primary);
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+}
 .verify-note { background: var(--warn-bg); color: var(--warn-text); padding: 8px 12px; border-radius: 8px; font-weight: 600; }
 
 .importance {
@@ -336,15 +356,26 @@ details > summary {
 #print-area { display: none; }
 
 @media print {
-  @page { margin: 20mm; }
+  @page { size: A4; margin: 22mm 20mm; }
   :root, :root[data-theme="dark"] { color-scheme: light; }
   body { background: #fff; color: #000; font-size: 12pt; }
   body > *:not(#print-area) { display: none !important; }
-  #print-area { display: block; color: #000; }
-  .print-letter { page-break-after: always; }
-  .print-letter:last-child { page-break-after: auto; }
-  .print-letter h1 { font-size: 14pt; margin: 0 0 12pt; color: #000; }
-  .print-body { white-space: pre-wrap; line-height: 1.5; }
-  .print-meta { font-size: 10pt; color: #333; margin-bottom: 14pt; }
-  mark.placeholder { background: none; color: #000; border-bottom: 1px dotted #000; }
+  #print-area {
+    display: block; color: #000;
+    font-family: Georgia, "Times New Roman", serif; font-size: 12pt; line-height: 1.55;
+  }
+  .print-letter { page-break-after: always; break-after: page; }
+  .print-letter:last-child { page-break-after: auto; break-after: auto; }
+  .print-date { text-align: right; margin: 0 0 18pt; }
+  .print-subject {
+    font-size: 12.5pt; font-weight: 700; margin: 0 0 14pt; color: #000;
+    padding-bottom: 6pt; border-bottom: 1px solid #000;
+  }
+  .print-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Missing details: a blank line to write on, plus a small label */
+  .print-blank {
+    display: inline-block; min-width: 45mm; height: 1em;
+    border-bottom: 1px solid #000; vertical-align: baseline;
+  }
+  .print-hint { font-size: 8.5pt; color: #444; margin-left: 2pt; font-style: italic; }
 }

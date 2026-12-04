@@ -43,10 +43,32 @@
 
   <main id="main" class="container">
     <h1 data-i18n="examples.heading">Examples</h1>
-    <div class="card">
-      <p data-i18n="soon.text">This page will be added in the next phase of the project. You can already prepare a report in the Report Builder.</p>
-      <a class="btn btn-primary" href="builder.html" data-i18n="soon.cta">Go to Report Builder</a>
+    <p class="lead" data-i18n="examples.intro">Try one of these examples. Choose "Use this example" to load it into the Report Builder.</p>
+
+    <div class="grid grid-3 example-grid">
+      <article class="card example-card" aria-labelledby="ex-rubbish-title">
+        <h2 id="ex-rubbish-title" data-i18n="cat.rubbish">Uncollected rubbish</h2>
+        <p class="quote" data-i18n="ex.rubbish.desc"></p>
+        <p class="small"><strong data-i18n="examples.locationLabel">Location:</strong> <span data-i18n="ex.rubbish.location"></span></p>
+        <a class="btn btn-primary" href="builder.html?example=rubbish" aria-describedby="ex-rubbish-title" data-i18n="examples.use">Use this example</a>
+      </article>
+
+      <article class="card example-card" aria-labelledby="ex-roads-title">
+        <h2 id="ex-roads-title" data-i18n="cat.roads">Roads and potholes</h2>
+        <p class="quote" data-i18n="ex.roads.desc"></p>
+        <p class="small"><strong data-i18n="examples.locationLabel">Location:</strong> <span data-i18n="examples.noLocation"></span></p>
+        <a class="btn btn-primary" href="builder.html?example=roads" aria-describedby="ex-roads-title" data-i18n="examples.use">Use this example</a>
+      </article>
+
+      <article class="card example-card" aria-labelledby="ex-lights-title">
+        <h2 id="ex-lights-title" data-i18n="cat.streetlights">Streetlights</h2>
+        <p class="quote" data-i18n="ex.streetlights.desc"></p>
+        <p class="small"><strong data-i18n="examples.locationLabel">Location:</strong> <span data-i18n="ex.streetlights.location"></span></p>
+        <a class="btn btn-primary" href="builder.html?example=streetlights" aria-describedby="ex-lights-title" data-i18n="examples.use">Use this example</a>
+      </article>
     </div>
+
+    <p class="small muted" data-i18n="examples.fictional">These examples are made up for demonstration. The place names are fictional.</p>
   </main>
 
   <footer class="site-footer">

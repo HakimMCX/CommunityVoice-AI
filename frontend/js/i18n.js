@@ -110,6 +110,18 @@
       "how.heading": "How It Works",
       "soon.text": "This page will be added in the next phase of the project. You can already prepare a report in the Report Builder.",
       "soon.cta": "Go to Report Builder",
+      "examples.intro": "Try one of these examples. Choose \"Use this example\" to load it into the Report Builder. You can change the text before you generate the report.",
+      "examples.fictional": "These examples are made up for demonstration. The place names are fictional.",
+      "examples.use": "Use this example",
+      "examples.locationLabel": "Location:",
+      "examples.noLocation": "Not given (the assistant will ask for it)",
+      "ex.rubbish.desc": "Rubbish at the public bins beside Jalan Cempaka has not been collected for more than a week. It is overflowing onto the road, smells bad and attracts flies and rats.",
+      "ex.rubbish.location": "Jalan Cempaka, Taman Seri Murni",
+      "ex.roads.desc": "There is a big pothole on the road in front of my house. It has been there a long time and is dangerous for motorcyclists.",
+      "ex.roads.location": "",
+      "ex.streetlights.desc": "Three streetlights on Lorong Melati 2 have been off for the past two weeks. The area is very dark at night and residents feel unsafe walking there.",
+      "ex.streetlights.location": "Lorong Melati 2, Taman Seri Murni",
+      "builder.exampleLoaded": "Example loaded. Check the details, then choose Generate Report.",
       "step2.checklistSummary": "Show the missing information checklist",
       "step2.checklistHelp": "You can also fill in any missing detail here.",
       "step2.update": "Update Report",
@@ -142,6 +154,9 @@
       "report.category": "Suggested category",
       "report.channels": "Possible reporting channels",
       "report.channelsIntro": "These are general types of channels, not confirmed contacts.",
+      "report.channelsHow": "To find the right channel, check the official website of your local council or visit its office, and ask which department handles this type of issue. Use only contact details you find from official sources.",
+      "report.emailCopied": "The report is long, so it was copied. Paste it into the email that opens.",
+      "report.emailPaste": "(Paste your report here.)",
       "report.suggestions": "Suggestions for improvement",
       "report.noSuggestions": "No suggestions. Please still review the report carefully.",
       "report.actions": "Use your report",
@@ -154,7 +169,7 @@
       "report.email": "Email",
       "report.newWindow": "(opens in a new window)",
       "report.notSent": "Nothing is sent to any authority. You decide where to send your report.",
-      "print.meta": "Prepared with CommunityVoice AI on {date}. This document has not been submitted to any authority.",
+      "print.date": "Date: {date}",
 
       "err.network": "We could not reach the service. Please check your internet connection and try again.",
       "err.config": "The website is not set up correctly (missing configuration). Please try again later.",
@@ -265,6 +280,18 @@
       "how.heading": "Cara Ia Berfungsi",
       "soon.text": "Halaman ini akan ditambah dalam fasa projek yang seterusnya. Anda sudah boleh menyediakan laporan di Penyedia Laporan.",
       "soon.cta": "Pergi ke Penyedia Laporan",
+      "examples.intro": "Cuba salah satu contoh ini. Pilih \"Guna contoh ini\" untuk memuatkannya ke Penyedia Laporan. Anda boleh mengubah teks sebelum menjana laporan.",
+      "examples.fictional": "Contoh ini direka untuk demonstrasi sahaja. Nama tempat adalah rekaan.",
+      "examples.use": "Guna contoh ini",
+      "examples.locationLabel": "Lokasi:",
+      "examples.noLocation": "Tidak dinyatakan (pembantu akan bertanya)",
+      "ex.rubbish.desc": "Sampah di tong sampah awam tepi Jalan Cempaka tidak dikutip lebih seminggu. Sampah melimpah ke jalan, berbau busuk dan menarik lalat serta tikus.",
+      "ex.rubbish.location": "Jalan Cempaka, Taman Seri Murni",
+      "ex.roads.desc": "Jalan depan rumah ada lubang besar, dah lama, bahaya untuk motosikal.",
+      "ex.roads.location": "",
+      "ex.streetlights.desc": "Tiga lampu jalan di Lorong Melati 2 padam sejak dua minggu lalu. Kawasan itu sangat gelap pada waktu malam dan penduduk berasa tidak selamat berjalan kaki di situ.",
+      "ex.streetlights.location": "Lorong Melati 2, Taman Seri Murni",
+      "builder.exampleLoaded": "Contoh telah dimuatkan. Semak butiran, kemudian pilih Jana Laporan.",
       "step2.checklistSummary": "Tunjukkan senarai semak maklumat yang tiada",
       "step2.checklistHelp": "Anda juga boleh mengisi mana-mana butiran yang tiada di sini.",
       "step2.update": "Kemas Kini Laporan",
@@ -297,6 +324,9 @@
       "report.category": "Kategori dicadangkan",
       "report.channels": "Saluran laporan yang mungkin",
       "report.channelsIntro": "Ini ialah jenis saluran secara umum, bukan hubungan yang disahkan.",
+      "report.channelsHow": "Untuk mencari saluran yang betul, semak laman web rasmi pihak berkuasa tempatan anda atau kunjungi pejabatnya, dan tanya jabatan mana yang mengendalikan isu seperti ini. Gunakan hanya butiran hubungan daripada sumber rasmi.",
+      "report.emailCopied": "Laporan ini panjang, jadi ia telah disalin. Tampal ke dalam e-mel yang dibuka.",
+      "report.emailPaste": "(Tampal laporan anda di sini.)",
       "report.suggestions": "Cadangan penambahbaikan",
       "report.noSuggestions": "Tiada cadangan. Sila tetap semak laporan dengan teliti.",
       "report.actions": "Gunakan laporan anda",
@@ -309,7 +339,7 @@
       "report.email": "E-mel",
       "report.newWindow": "(dibuka dalam tetingkap baharu)",
       "report.notSent": "Tiada apa-apa dihantar kepada mana-mana pihak berkuasa. Anda yang menentukan ke mana laporan dihantar.",
-      "print.meta": "Disediakan dengan CommunityVoice AI pada {date}. Dokumen ini belum dihantar kepada mana-mana pihak berkuasa.",
+      "print.date": "Tarikh: {date}",
 
       "err.network": "Kami tidak dapat menghubungi perkhidmatan. Sila semak sambungan internet anda dan cuba lagi.",
       "err.config": "Laman web tidak disediakan dengan betul (konfigurasi tiada). Sila cuba sebentar lagi.",
@@ -332,15 +362,25 @@
 
   var current = readSaved();
 
-  /** Translate a key. {name} parts are replaced with values from `vars`. */
-  function t(key, vars) {
-    var text = (DICT[current] && DICT[current][key]) || DICT.en[key] || key;
+  function has(lang, key) {
+    return Boolean(DICT[lang]) && Object.prototype.hasOwnProperty.call(DICT[lang], key);
+  }
+
+  /** Translate a key into a given language. {name} parts are replaced with values from `vars`.
+   *  An empty string is a valid translation (it is not treated as missing). */
+  function tIn(lang, key, vars) {
+    var text = has(lang, key) ? DICT[lang][key] : has("en", key) ? DICT.en[key] : key;
     if (vars) {
       Object.keys(vars).forEach(function (name) {
         text = text.split("{" + name + "}").join(String(vars[name]));
       });
     }
     return text;
+  }
+
+  /** Translate a key into the current interface language. */
+  function t(key, vars) {
+    return tIn(current, key, vars);
   }
 
   /** Fill every element that has data-i18n / data-i18n-placeholder / data-i18n-aria-label. */
@@ -380,6 +420,7 @@
 
   window.CV = window.CV || {};
   window.CV.t = t;
+  window.CV.tIn = tIn;
   window.CV.lang = function () { return current; };
   window.CV.setLang = setLang;
   window.CV.applyI18n = apply;
