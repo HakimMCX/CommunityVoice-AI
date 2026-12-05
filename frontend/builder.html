@@ -194,6 +194,57 @@
           <div id="report-panel" role="tabpanel" tabindex="0"></div>
           <p class="small muted" data-i18n="report.placeholderHint">Text in [square brackets] is missing information. Replace it before you use the report.</p>
 
+          <!-- Letter details: filled into the letter in this browser only. Never sent to AWS or the AI. -->
+          <details class="letter-details" id="letter-details">
+            <summary data-i18n="details.summary">Fill in letter details (optional)</summary>
+            <p class="help" data-i18n="details.intro">These details are added to your letter on this page only.</p>
+            <fieldset>
+              <legend data-i18n="details.yourTitle">Your details</legend>
+              <div class="field">
+                <label for="ld-name" data-i18n="details.name">Full name</label>
+                <input type="text" id="ld-name" class="ld-input" data-field="name" maxlength="120" autocomplete="name">
+              </div>
+              <div class="field">
+                <label for="ld-address" data-i18n="details.address">House address</label>
+                <input type="text" id="ld-address" class="ld-input" data-field="address" maxlength="150" autocomplete="street-address">
+              </div>
+              <div class="field">
+                <label for="ld-city" data-i18n="details.city">Postcode, city, state</label>
+                <input type="text" id="ld-city" class="ld-input" data-field="city" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="ld-email" data-i18n="details.email">Email address (optional)</label>
+                <input type="email" id="ld-email" class="ld-input" data-field="email" maxlength="120" autocomplete="email">
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-i18n="details.recipientTitle">Recipient</legend>
+              <p class="help" data-i18n="details.recipientHelp">Find these on the official website of your local council or department.</p>
+              <div class="field">
+                <label for="ld-officer" data-i18n="details.officer">Name of officer (if known)</label>
+                <input type="text" id="ld-officer" class="ld-input" data-field="officer" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="ld-position" data-i18n="details.position">Position</label>
+                <input type="text" id="ld-position" class="ld-input" data-field="position" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="ld-office" data-i18n="details.office">Name of local council or department</label>
+                <input type="text" id="ld-office" class="ld-input" data-field="office" maxlength="150">
+              </div>
+              <div class="field">
+                <label for="ld-office-address" data-i18n="details.officeAddress">Office address</label>
+                <input type="text" id="ld-office-address" class="ld-input" data-field="officeAddress" maxlength="150">
+              </div>
+              <div class="field">
+                <label for="ld-office-city" data-i18n="details.officeCity">Postcode, city, state</label>
+                <input type="text" id="ld-office-city" class="ld-input" data-field="officeCity" maxlength="120">
+              </div>
+            </fieldset>
+            <p class="small muted" data-i18n="details.phoneNote">Your phone number is not asked for. Add it to the letter yourself if you want to.</p>
+            <button type="button" class="btn" id="ld-clear" data-i18n="details.clear">Clear Letter Details</button>
+          </details>
+
           <div class="info-block">
             <h3 data-i18n="report.category">Suggested category</h3>
             <p id="report-category"></p>

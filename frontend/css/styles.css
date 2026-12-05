@@ -273,6 +273,20 @@ input[type="file"] {
 .photo-heading { font-size: 1rem; margin: 12px 0 6px; }
 .photo-result .btn { margin-top: 12px; }
 
+/* ---- Letter details (Report Builder) -------------------------------- */
+.letter-details { border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px 12px; margin: 12px 0 4px; }
+.letter-details fieldset { margin: 12px 0 0; }
+.letter-details legend { font-size: 1.05rem; margin-bottom: 8px; }
+input[type="email"] {
+  width: 100%; font: inherit; color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--input-border); border-radius: 8px; padding: 10px 12px; min-height: 44px;
+}
+input[type="email"]:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+@media (min-width: 600px) {
+  .letter-details fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .letter-details legend, .letter-details fieldset > .help { grid-column: 1 / -1; }
+}
+
 /* ---- Report History ------------------------------------------------- */
 .history-card { margin-top: 16px; }
 .history-list { list-style: none; margin: 8px 0 12px; padding: 0; }

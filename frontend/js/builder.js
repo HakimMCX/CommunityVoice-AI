@@ -431,7 +431,91 @@
 
   // ---- Right card: the report --------------------------------------------
   function reportFor(lang) {
-    return lang === "ms" ? state.report.report_ms : state.report.report_en;
+    return personalize(lang === "ms" ? state.report.report_ms : state.report.report_en, lang);
+  }
+
+  // ---- Letter details (this browser only) ---------------------------------
+  // Typed details replace the [blanks] in the letter. They are never sent to
+  // AWS or the AI, never saved in Report History, and are lost when the page closes.
+  var letterDetails = {};
+  var EMAIL_BLANK = { en: "[Your email address]", ms: "[Alamat e-mel anda]" };
+
+  function cleanDetail(value) {
+    return String(value || "").replace(/[\[\]\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
+  }
+
+  function hasDetails() {
+    return Object.keys(letterDetails).some(function (key) { return letterDetails[key]; });
+  }
+
+  /** Same layout as backend/letter.py: the whole letter as plain text. */
+  function letterToText(letter) {
+    return [
+      letter.sender.join("\n"),
+      letter.date,
+      letter.recipient.join("\n"),
+      letter.salutation,
+      letter.subject_line
+    ].concat(letter.paragraphs, [
+      letter.closing[0],
+      letter.closing[1] + "\n\n\n" + letter.signature.join("\n")
+    ]).join("\n\n");
+  }
+
+  /** Returns the report with the typed letter details filled in (or the report unchanged). */
+  function personalize(report, lang) {
+    var original = report && report.letter;
+    if (!hasDetails() || !original || !Array.isArray(original.sender) || original.sender.length < 4 ||
+        !Array.isArray(original.recipient) || original.recipient.length < 5) {
+      return report;
+    }
+    var d = letterDetails;
+    var senderFilled = Boolean(d.name || d.address || d.city);
+    var recipientFilled = Boolean(d.position || d.office || d.officeAddress || d.officeCity);
+
+    var sender = [d.name || original.sender[0], d.address || original.sender[1], d.city || original.sender[2]];
+    if (d.email) sender.push(d.email);
+    else if (!senderFilled) sender.push(original.sender[3]); // optional line: dropped once you fill your details
+
+    var recipient = [];
+    if (d.officer) recipient.push(d.officer);
+    else if (!recipientFilled) recipient.push(original.recipient[0]); // "if known": dropped when not given
+    recipient.push(d.position || original.recipient[1], d.office || original.recipient[2],
+      d.officeAddress || original.recipient[3], d.officeCity || original.recipient[4]);
+
+    var paragraphs = original.paragraphs.map(function (text) {
+      return d.email ? text.split(EMAIL_BLANK[lang]).join(d.email) : text;
+    });
+    var signature = original.signature.slice();
+    if (d.name && signature.length) signature[signature.length - 1] = d.name;
+
+    var letter = {
+      sender: sender, date: original.date, recipient: recipient,
+      salutation: original.salutation, subject_line: original.subject_line,
+      paragraphs: paragraphs, closing: original.closing.slice(), signature: signature
+    };
+    return { subject: report.subject, body: letterToText(letter), letter: letter };
+  }
+
+  function onLetterDetailsInput(event) {
+    var input = event.target;
+    var field = input.getAttribute("data-field");
+    if (!field) return;
+    letterDetails[field] = cleanDetail(input.value);
+    if (state.report) {
+      renderTabs();
+      updateShareLinks();
+    }
+  }
+
+  function onLetterDetailsClear() {
+    letterDetails = {};
+    document.querySelectorAll(".ld-input").forEach(function (input) { input.value = ""; });
+    if (state.report) {
+      renderTabs();
+      updateShareLinks();
+    }
+    $("ld-name").focus();
   }
 
   /** Plain text of the full letter(s), used by Copy and Email. The body already contains the subject line. */
@@ -706,6 +790,12 @@
 
     // Feature 9: history (this browser only)
     $("save-btn").addEventListener("click", onSaveHistory);
+
+    // Letter details (this browser only)
+    document.querySelectorAll(".ld-input").forEach(function (input) {
+      input.addEventListener("input", onLetterDetailsInput);
+    });
+    $("ld-clear").addEventListener("click", onLetterDetailsClear);
     $("view-history").addEventListener("click", function () { $("history-details").open = true; });
     $("history-clear").addEventListener("click", onClearHistory);
     renderHistory();
