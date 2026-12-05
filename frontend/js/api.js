@@ -100,6 +100,7 @@
   window.CV.api = {
     analyze: function (payload) { return post("/analyze", payload); },
     generate: function (payload) { return post("/generate", payload); },
+    analyzeImage: function (payload) { return post("/analyze-image", payload); },
     errorText: errorText
   };
 })();

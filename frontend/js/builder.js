@@ -32,7 +32,12 @@
     emergency: false,
     emergencyText: null,  // { en, ms }
     tab: null,            // "ms" | "en" | "both"
-    busy: false
+    busy: false,
+    savedId: null,        // id in Report History, after "Save to History"
+    photoFile: null,      // the chosen photo (stays on this device until analysed)
+    photoUrl: null,       // preview address for the chosen photo
+    photo: null,          // latest /analyze-image result
+    photoBusy: false
   };
 
   var statusMessages = {}; // element id -> { type, text: function }
@@ -90,7 +95,7 @@
 
   function setBusy(isBusy, button) {
     state.busy = isBusy;
-    ["generate-btn", "update-btn", "skip-btn"].forEach(function (id) { $(id).disabled = isBusy; });
+    ["generate-btn", "update-btn", "skip-btn", "save-btn"].forEach(function (id) { $(id).disabled = isBusy; });
     var answerBtn = document.querySelector("#assistant-form button[type=submit]");
     if (answerBtn) answerBtn.disabled = isBusy;
     document.querySelectorAll(".spinner").forEach(function (s) { s.parentNode.removeChild(s); });
@@ -148,6 +153,7 @@
     state.emergency = false;
     state.emergencyText = null;
     state.tab = null;
+    state.savedId = null;
     $("step2").hidden = true;
     $("report").hidden = true;
     $("empty-state").hidden = false;
@@ -428,8 +434,9 @@
     return lang === "ms" ? state.report.report_ms : state.report.report_en;
   }
 
+  /** Plain text of the full letter(s), used by Copy and Email. The body already contains the subject line. */
   function reportText(tab) {
-    function one(lang) { var r = reportFor(lang); return r.subject + "\n\n" + r.body; }
+    function one(lang) { return reportFor(lang).body; }
     if (tab === "both") return one("ms") + "\n\n----------\n\n" + one("en");
     return one(tab);
   }
@@ -503,18 +510,41 @@
     clear(panel);
     var langs = state.tab === "both" ? ["ms", "en"] : [state.tab];
     langs.forEach(function (lang) {
-      var r = reportFor(lang);
-      var letter = el("article", "letter");
-      letter.setAttribute("lang", lang);
-      letter.appendChild(el("span", "letter-lang", t(lang === "ms" ? "report.langMs" : "report.langEn")));
-      var subject = el("h3", "letter-subject");
-      appendWithPlaceholders(subject, r.subject);
-      var body = el("div", "letter-body");
-      appendWithPlaceholders(body, r.body);
-      letter.appendChild(subject);
-      letter.appendChild(body);
-      panel.appendChild(letter);
+      var article = el("article", "letter");
+      article.setAttribute("lang", lang);
+      article.appendChild(el("span", "letter-lang", t(lang === "ms" ? "report.langMs" : "report.langEn")));
+      renderLetter(article, reportFor(lang), appendWithPlaceholders);
+      panel.appendChild(article);
     });
+  }
+
+  /**
+   * Draws a formal letter: sender, date, recipient, salutation, subject line,
+   * paragraphs, closing and signature. `add` decides how [placeholders] look
+   * (highlighted on screen, blank lines on paper).
+   */
+  function renderLetter(container, report, add) {
+    var letter = report.letter;
+    if (!letter || !Array.isArray(letter.paragraphs)) {
+      var plain = el("div", "lt");
+      add(plain, report.body || "");
+      container.appendChild(plain);
+      return;
+    }
+    function part(tag, className, text) {
+      var node = el(tag, "lt " + className);
+      add(node, text);
+      container.appendChild(node);
+    }
+    part("div", "lt-address", letter.sender.join("\n"));
+    part("div", "lt-date", letter.date);
+    part("div", "lt-address", letter.recipient.join("\n"));
+    part("p", "lt-salutation", letter.salutation);
+    part("p", "lt-subject", letter.subject_line);
+    letter.paragraphs.forEach(function (text) { part("p", "lt-para", text); });
+    part("p", "lt-closing", letter.closing[0]);
+    part("p", "lt-closing", letter.closing[1]);
+    part("div", "lt-signature", letter.signature.join("\n"));
   }
 
   function selectTab(tab, focus) {
@@ -539,7 +569,6 @@
   function updateShareLinks() {
     if (!state.report) return;
     var text = reportText(state.tab);
-    $("whatsapp-link").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("email-link").href = "mailto:?subject=" + encodeURIComponent(reportSubject(state.tab)) +
       "&body=" + encodeURIComponent(text);
   }
@@ -597,16 +626,6 @@
     return ok;
   }
 
-  /** Today's date written out in the letter's own language, e.g. "5 Disember 2026". */
-  function letterDate(lang) {
-    var options = { day: "numeric", month: "long", year: "numeric" };
-    try {
-      return new Date().toLocaleDateString(lang === "ms" ? "ms-MY" : "en-GB", options);
-    } catch (e) {
-      return new Date().toISOString().slice(0, 10);
-    }
-  }
-
   /** For paper: each [placeholder] becomes a blank line to write on, with a small label. */
   function appendForPrint(node, text) {
     String(text).split(/(\[[^\]\n]{1,80}\])/).forEach(function (part, i) {
@@ -626,16 +645,9 @@
     if (!state.report) return;
     var langs = state.tab === "both" ? ["ms", "en"] : [state.tab];
     langs.forEach(function (lang) {
-      var r = reportFor(lang);
       var page = el("section", "print-letter");
       page.setAttribute("lang", lang);
-      page.appendChild(el("p", "print-date", window.CV.tIn(lang, "print.date", { date: letterDate(lang) })));
-      var subject = el("h1", "print-subject");
-      appendForPrint(subject, r.subject);
-      page.appendChild(subject);
-      var body = el("div", "print-body");
-      appendForPrint(body, r.body);
-      page.appendChild(body);
+      renderLetter(page, reportFor(lang), appendForPrint);
       area.appendChild(page);
     });
   }
@@ -657,6 +669,9 @@
     }
     renderEmergency();
     if (state.report) renderReport();
+    if (state.photo) renderPhotoResult();
+    if (state.photoUrl) $("photo-preview").alt = t("photo.previewAlt");
+    renderHistory();
     refreshStatuses();
   }
 
@@ -684,9 +699,301 @@
       tab.addEventListener("keydown", onTabKeydown);
     });
 
+    // Feature 7: photo
+    $("photo-input").addEventListener("change", onPhotoChosen);
+    $("photo-analyze-btn").addEventListener("click", onPhotoAnalyze);
+    $("photo-remove-btn").addEventListener("click", onPhotoRemove);
+
+    // Feature 9: history (this browser only)
+    $("save-btn").addEventListener("click", onSaveHistory);
+    $("view-history").addEventListener("click", function () { $("history-details").open = true; });
+    $("history-clear").addEventListener("click", onClearHistory);
+    renderHistory();
+
     document.addEventListener("cv:langchange", onLanguageChange);
     loadExampleFromUrl();
   });
+
+  // ---- Feature 7: Image Analysis ------------------------------------------
+  // The photo is shrunk on this device (photo.js), sent once to /analyze-image,
+  // and never stored. AI observations are shown separately from the user's own
+  // text. They only go into the description when the user chooses to add them.
+  function onPhotoChosen() {
+    onPhotoRemove(true);
+    var file = $("photo-input").files[0];
+    if (!file) return;
+    var problem = window.CV.photo.check(file);
+    if (problem) {
+      $("photo-input").value = "";
+      setStatus("photo-status", "error", function () { return t(problem); });
+      return;
+    }
+    state.photoFile = file;
+    state.photoUrl = URL.createObjectURL(file);
+    var preview = $("photo-preview");
+    preview.src = state.photoUrl;
+    preview.alt = t("photo.previewAlt");
+    preview.hidden = false;
+    $("photo-analyze-btn").disabled = false;
+    $("photo-remove-btn").hidden = false;
+  }
+
+  /** keepInput = true when a new file was just chosen (do not clear the file box). */
+  function onPhotoRemove(keepInput) {
+    if (state.photoUrl) URL.revokeObjectURL(state.photoUrl);
+    state.photoFile = null;
+    state.photoUrl = null;
+    state.photo = null;
+    if (keepInput !== true) $("photo-input").value = "";
+    var preview = $("photo-preview");
+    preview.removeAttribute("src");
+    preview.hidden = true;
+    $("photo-analyze-btn").disabled = true;
+    $("photo-remove-btn").hidden = true;
+    $("photo-result").hidden = true;
+    clear($("photo-result"));
+    setStatus("photo-status", null, null);
+  }
+
+  function setPhotoBusy(isBusy) {
+    state.photoBusy = isBusy;
+    var button = $("photo-analyze-btn");
+    button.disabled = isBusy || !state.photoFile;
+    $("photo-remove-btn").disabled = isBusy;
+    var spinner = button.querySelector(".spinner");
+    if (isBusy && !spinner) {
+      spinner = el("span", "spinner");
+      spinner.setAttribute("aria-hidden", "true");
+      button.insertBefore(spinner, button.firstChild);
+    } else if (!isBusy && spinner) {
+      button.removeChild(spinner);
+    }
+  }
+
+  function onPhotoAnalyze() {
+    if (state.photoBusy || !state.photoFile) return;
+    var file = state.photoFile;
+    setPhotoBusy(true);
+    setStatus("photo-status", "info", function () { return t("photo.preparing"); });
+
+    window.CV.photo.prepare(file)
+      .then(function (prepared) {
+        setStatus("photo-status", "info", function () { return t("photo.analyzing"); });
+        return api.analyzeImage({
+          image_base64: prepared.base64,
+          image_format: prepared.format,
+          category_hint: selectedValue("hint")
+        });
+      }, function () {
+        return { ok: false, error: { key: "photo.readFail" } };
+      })
+      .then(function (result) {
+        setPhotoBusy(false);
+        if (state.photoFile !== file) return; // the user removed or changed the photo meanwhile
+        if (!result.ok) {
+          setStatus("photo-status", "error", function () { return api.errorText(result.error); });
+          return;
+        }
+        if (result.data.status === "off_topic") {
+          showOffTopic(result.data, "photo-status");
+          return;
+        }
+        state.photo = result.data;
+        renderPhotoResult();
+        setEmergency(result.data.emergency);
+        // Suggest the category only if the user has not chosen one.
+        if (!selectedValue("hint") && result.data.category) {
+          renderChips("hint-chips", "hint", [""].concat(CATEGORY_IDS), result.data.category.id);
+        }
+        setStatus("photo-status", "info", function () { return t("photo.done"); });
+        announce(t("photo.done"));
+      });
+  }
+
+  function textIn(item) {
+    return window.CV.lang() === "ms" ? item.ms : item.en;
+  }
+
+  function renderPhotoResult() {
+    var box = $("photo-result");
+    clear(box);
+    var data = state.photo;
+    if (!data) { box.hidden = true; return; }
+
+    box.appendChild(el("p", "verify-note", pick(data, "note")));
+
+    var category = el("p", "small");
+    category.appendChild(el("strong", null, t("photo.category") + " "));
+    category.appendChild(document.createTextNode(pick(data.category, "label")));
+    box.appendChild(category);
+
+    box.appendChild(el("h3", "photo-heading", t("photo.observations")));
+    var seen = el("ul", "plain-list");
+    data.observations.forEach(function (item) { seen.appendChild(el("li", null, textIn(item))); });
+    box.appendChild(seen);
+
+    if ((data.to_confirm || []).length) {
+      box.appendChild(el("h3", "photo-heading", t("photo.toConfirm")));
+      var check = el("ul", "plain-list");
+      data.to_confirm.forEach(function (item) { check.appendChild(el("li", null, textIn(item))); });
+      box.appendChild(check);
+    }
+
+    var add = el("button", "btn", t("photo.add"));
+    add.type = "button";
+    add.addEventListener("click", onPhotoAddToDescription);
+    box.appendChild(add);
+    box.hidden = false;
+  }
+
+  /** Adds the observations to the description, clearly labelled, for the user to check and edit. */
+  function onPhotoAddToDescription() {
+    if (!state.photo) return;
+    var lines = state.photo.observations.map(function (item) { return "- " + textIn(item); });
+    var block = t("photo.addHeader") + "\n" + lines.join("\n");
+    var current = $("description").value.trim();
+    var next = current ? current + "\n\n" + block : block;
+    if (next.length > MAX_DESCRIPTION) {
+      setStatus("photo-status", "error", function () { return t("photo.noSpace"); });
+      return;
+    }
+    $("description").value = next;
+    updateCounter();
+    setStatus("photo-status", "info", function () { return t("photo.added"); });
+    $("description").focus();
+  }
+
+  // ---- Feature 9: Report History (this browser only) ----------------------
+  function formatSavedDate(iso) {
+    try {
+      return new Date(iso).toLocaleString(window.CV.lang() === "ms" ? "ms-MY" : "en-GB", {
+        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+    } catch (e) {
+      return iso.slice(0, 16).replace("T", " ");
+    }
+  }
+
+  function renderHistory() {
+    var items = window.CV.history.list();
+    $("history-summary").textContent = t("history.summary", { n: items.length });
+    $("history-empty").hidden = items.length > 0;
+    $("history-clear").hidden = items.length === 0;
+
+    var list = $("history-list");
+    clear(list);
+    items.forEach(function (item) {
+      var titleId = "history-title-" + item.id;
+      var li = el("li", "history-item");
+      var info = el("div", "history-info");
+      var title = el("strong", "history-subject", reportForItem(item).subject);
+      title.id = titleId;
+      info.appendChild(title);
+
+      var meta = el("p", "small muted history-meta");
+      meta.appendChild(document.createTextNode(
+        t("history.savedOn", { date: formatSavedDate(item.savedAt) }) + " | " +
+        (Number(item.report.completeness_score) || 0) + "% "
+      ));
+      meta.appendChild(el("span", "badge badge-" + item.report.readiness_code, t("status." + item.report.readiness_code)));
+      info.appendChild(meta);
+      li.appendChild(info);
+
+      var actions = el("div", "btn-row history-actions");
+      var open = el("button", "btn", t("history.open"));
+      open.type = "button";
+      open.setAttribute("aria-describedby", titleId);
+      open.addEventListener("click", function () { onOpenHistory(item.id); });
+      var remove = el("button", "btn", t("history.delete"));
+      remove.type = "button";
+      remove.setAttribute("aria-describedby", titleId);
+      remove.addEventListener("click", function () { onDeleteHistory(item.id); });
+      actions.appendChild(open);
+      actions.appendChild(remove);
+      li.appendChild(actions);
+      list.appendChild(li);
+    });
+  }
+
+  function reportForItem(item) {
+    return window.CV.lang() === "ms" ? item.report.report_ms : item.report.report_en;
+  }
+
+  /** Saves only when the user presses the button. Saving again updates the same entry. */
+  function onSaveHistory() {
+    if (!state.report || state.busy) return;
+    var wasSaved = Boolean(state.savedId);
+    try {
+      state.savedId = window.CV.history.save({
+        id: state.savedId,
+        request: state.request,
+        categoryId: state.categoryId,
+        questions: state.questions,
+        labels: state.labels,
+        answers: state.answers,
+        report: state.report
+      });
+    } catch (e) {
+      setStatus("action-status", "error", function () { return t("history.saveFailed"); });
+      return;
+    }
+    setStatus("action-status", "info", function () { return t(wasSaved ? "history.updated" : "history.saved"); });
+    renderHistory();
+  }
+
+  function onOpenHistory(id) {
+    if (state.busy) return;
+    var item = window.CV.history.get(id);
+    if (!item) { renderHistory(); return; }
+
+    resetForNewReport();
+    var request = item.request || {};
+    $("description").value = request.description || "";
+    $("location").value = request.location || "";
+    $("date-noticed").value = request.date_noticed || "";
+    renderChips("hint-chips", "hint", [""].concat(CATEGORY_IDS), request.category_hint || "");
+    updateCounter();
+    setStatus("form-status", null, null);
+
+    state.request = request;
+    state.categoryId = item.categoryId || (item.report.category && item.report.category.id) || "other";
+    state.questions = item.questions || {};
+    state.labels = item.labels || {};
+    state.answers = item.answers || {};
+    state.report = item.report;
+    state.savedId = item.id;
+    state.missingKeys = (item.report.missing_info || []).map(function (info) { return info.key; });
+    state.tab = window.CV.lang() === "ms" ? "ms" : "en";
+    if (item.report.emergency && item.report.emergency.is_emergency) {
+      state.emergency = true;
+      state.emergencyText = { en: item.report.emergency.message_en, ms: item.report.emergency.message_ms };
+      renderEmergency();
+    }
+
+    $("step2").hidden = false;
+    renderStep2();
+    renderReport();
+    setStatus("history-status", "info", function () { return t("history.opened"); });
+    announce(t("history.opened"));
+    $("report-title").scrollIntoView({ block: "start" });
+  }
+
+  function onDeleteHistory(id) {
+    if (!window.confirm(t("history.confirmDelete"))) return;
+    try { window.CV.history.remove(id); } catch (e) { /* storage unavailable */ }
+    if (state.savedId === id) state.savedId = null;
+    renderHistory();
+    setStatus("history-status", "info", function () { return t("history.deleted"); });
+  }
+
+  function onClearHistory() {
+    if (!window.CV.history.list().length) return;
+    if (!window.confirm(t("history.confirmClear"))) return;
+    try { window.CV.history.clear(); } catch (e) { /* storage unavailable */ }
+    state.savedId = null;
+    renderHistory();
+    setStatus("history-status", "info", function () { return t("history.cleared"); });
+  }
 
   // ---- Examples page: builder.html?example=roads ---------------------------
   // Fills the form only. The user still chooses Generate Report (no automatic AI call).

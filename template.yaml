@@ -167,6 +167,15 @@ Resources:
             Method: POST
             Auth:
               ApiKeyRequired: true
+        # Feature 7: photo analysis. The photo is processed in memory and never stored.
+        AnalyzeImage:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CvApi
+            Path: /analyze-image
+            Method: POST
+            Auth:
+              ApiKeyRequired: true
 
   # API key + usage plan = basic rate limiting. The key is visible in the
   # website, so it is NOT a secret.

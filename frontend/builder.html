@@ -9,6 +9,8 @@
   <script src="js/theme.js"></script>
   <script src="js/i18n.js" defer></script>
   <script src="js/api.js" defer></script>
+  <script src="js/history-store.js" defer></script>
+  <script src="js/photo.js" defer></script>
   <script src="js/builder.js" defer></script>
 </head>
 <body data-title-key="builder.title">
@@ -86,6 +88,23 @@
               <label for="date-noticed" data-i18n="builder.dateLabel">Date noticed (optional)</label>
               <input type="date" id="date-noticed" name="date_noticed">
             </div>
+
+            <!-- Feature 7: optional photo. Shrunk on the device, checked once, never stored. -->
+            <details class="photo-box field" id="photo-details">
+              <summary data-i18n="photo.summary">Add a photo (optional)</summary>
+              <p class="help" id="photo-help" data-i18n="photo.help"></p>
+              <label for="photo-input" data-i18n="photo.label">Choose a photo</label>
+              <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+              <img id="photo-preview" class="photo-preview" alt="" hidden>
+              <div class="btn-row photo-actions">
+                <button type="button" class="btn" id="photo-analyze-btn" disabled>
+                  <span data-i18n="photo.analyze">Analyse Photo</span>
+                </button>
+                <button type="button" class="btn" id="photo-remove-btn" hidden data-i18n="photo.remove">Remove Photo</button>
+              </div>
+              <p id="photo-status" class="status" role="status"></p>
+              <div id="photo-result" class="photo-result" hidden></div>
+            </details>
 
             <button type="submit" id="generate-btn" class="btn btn-primary btn-block">
               <span data-i18n="builder.generate">Generate Report</span>
@@ -196,11 +215,9 @@
             <div class="btn-row action-row">
               <button type="button" class="btn" id="copy-btn" data-i18n="report.copy">Copy Report</button>
               <button type="button" class="btn" id="pdf-btn" data-i18n="report.pdf">Download PDF</button>
-              <a class="btn" id="whatsapp-link" href="#" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="report.whatsapp">Share to WhatsApp</span>
-                <span class="visually-hidden" data-i18n="report.newWindow">(opens in a new window)</span>
-              </a>
               <a class="btn" id="email-link" href="#" data-i18n="report.email">Email</a>
+              <button type="button" class="btn" id="save-btn" data-i18n="history.save">Save to History</button>
+              <a class="btn" id="view-history" href="#history" data-i18n="history.view">View Report History</a>
             </div>
             <p id="action-status" class="status" role="status"></p>
             <p class="small muted" data-i18n="report.pdfHelp">Download PDF opens the print window. Choose "Save as PDF" as the printer.</p>
@@ -209,6 +226,20 @@
         </div>
       </section>
     </div>
+
+    <!-- Feature 9: Report History, stored only in this browser -->
+    <section class="card history-card" id="history" aria-labelledby="history-title" tabindex="-1">
+      <h2 id="history-title" data-i18n="history.heading">Report history</h2>
+      <p class="help" data-i18n="history.note">Saved reports are stored only in this browser on this device.</p>
+      <details id="history-details">
+        <summary id="history-summary">Saved reports (0)</summary>
+        <p class="help" data-i18n="history.limit">Up to 20 reports are kept.</p>
+        <p id="history-empty" class="muted" data-i18n="history.empty">No saved reports yet.</p>
+        <ul class="history-list" id="history-list"></ul>
+        <button type="button" class="btn" id="history-clear" data-i18n="history.clear">Clear History</button>
+      </details>
+      <p id="history-status" class="status" role="status"></p>
+    </section>
   </main>
 
   <footer class="site-footer">

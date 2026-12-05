@@ -60,6 +60,23 @@ Call-Api "6c. Examples page: rubbish (expect category rubbish)" "/analyze" @{ de
 
 Call-Api "6d. Examples page: streetlights (expect category streetlights)" "/analyze" @{ description = "Three streetlights on Lorong Melati 2 have been off for the past two weeks. The area is very dark at night and residents feel unsafe walking there."; category_hint = "streetlights"; location = "Lorong Melati 2, Taman Seri Murni"; date_noticed = "" }
 
+# Photo tests. Run "python scripts\make-test-image.py" once first to create the test picture.
+$imgPath = Join-Path $PSScriptRoot "test-image.b64"
+if (Test-Path $imgPath) {
+    $img = (Get-Content $imgPath -Raw).Trim()
+    # A simple drawing: "off_topic" or careful observations are both acceptable. Never location/date claims.
+    # For a real photo test run: python scripts\fetch-test-photo.py ; python scripts\test-photo-api.py
+    Call-Api "6e. Image: simple drawn picture (off_topic or observations, never location/date claims)" "/analyze-image" @{ image_base64 = $img; image_format = "png"; category_hint = "" }
+} else {
+    Write-Host ""
+    Write-Host "=== 6e. Image test skipped: run python scripts\make-test-image.py first ==="
+}
+$fake = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("hello " * 50)))
+Call-Api "6f. Image: text pretending to be a photo (expect 400 invalid_image)" "/analyze-image" @{ image_base64 = $fake; image_format = "png" }
+$big = New-Object byte[] 3200000
+$big[0] = 0xFF; $big[1] = 0xD8; $big[2] = 0xFF
+Call-Api "6g. Image: 3.2 MB photo (expect 400 image_too_large)" "/analyze-image" @{ image_base64 = [Convert]::ToBase64String($big); image_format = "jpeg" }
+
 Call-Api "7. Too long (1600 chars)" "/analyze" @{ description = ("a" * 1600); category_hint = ""; location = ""; date_noticed = "" }
 
 Call-Api "8. Missing API key (expect 403)" "/analyze" @{ description = $pothole } $false

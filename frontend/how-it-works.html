@@ -43,10 +43,104 @@
 
   <main id="main" class="container">
     <h1 data-i18n="how.heading">How It Works</h1>
-    <div class="card">
-      <p data-i18n="soon.text">This page will be added in the next phase of the project. You can already prepare a report in the Report Builder.</p>
-      <a class="btn btn-primary" href="builder.html" data-i18n="soon.cta">Go to Report Builder</a>
-    </div>
+    <p class="lead" data-i18n="how.intro">CommunityVoice AI helps you turn a rough description of a community problem into a clear, formal complaint letter.</p>
+
+    <!-- Important limitation first -->
+    <section class="card limit-card" aria-labelledby="limit-title">
+      <h2 id="limit-title" data-i18n="how.limitTitle">Important limitation</h2>
+      <p data-i18n="how.limit">CommunityVoice AI only prepares your complaint letter. It never submits a report.</p>
+    </section>
+
+    <section class="card" aria-labelledby="steps-title">
+      <h2 id="steps-title" data-i18n="how.stepsTitle">How CommunityVoice AI works</h2>
+      <ol class="how-steps">
+        <li data-i18n="how.s1"></li>
+        <li data-i18n="how.s2"></li>
+        <li data-i18n="how.s3"></li>
+        <li data-i18n="how.s4"></li>
+        <li data-i18n="how.s5"></li>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="arch-heading">
+      <h2 id="arch-heading" data-i18n="how.archTitle">AWS architecture</h2>
+      <p data-i18n="how.archIntro"></p>
+      <figure class="arch-figure">
+        <svg class="arch" viewBox="0 0 400 360" role="img" aria-labelledby="arch-svg-title arch-svg-desc">
+          <title id="arch-svg-title" data-i18n="arch.title">CommunityVoice AI architecture</title>
+          <desc id="arch-svg-desc" data-i18n="arch.desc">Your browser loads the website from Amazon CloudFront.</desc>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="arch-arrowhead" d="M0,0 L10,5 L0,10 z"/>
+            </marker>
+          </defs>
+
+          <!-- Your browser -->
+          <rect class="arch-box arch-box-main" x="115" y="10" width="170" height="44" rx="8"/>
+          <text class="arch-name" x="200" y="38" text-anchor="middle" data-i18n="arch.browser">Your browser</text>
+
+          <!-- Arrows from the browser to both paths -->
+          <polyline class="arch-line" points="160,54 160,76 105,76 105,98" marker-end="url(#arrow)"/>
+          <polyline class="arch-line" points="240,54 240,76 295,76 295,98" marker-end="url(#arrow)"/>
+
+          <!-- Website path -->
+          <rect class="arch-box" x="20" y="100" width="170" height="60" rx="8"/>
+          <text class="arch-name" x="105" y="125" text-anchor="middle">Amazon CloudFront</text>
+          <text class="arch-sub" x="105" y="145" text-anchor="middle" data-i18n="arch.cfSub">HTTPS website</text>
+          <line class="arch-line" x1="105" y1="160" x2="105" y2="188" marker-end="url(#arrow)"/>
+          <rect class="arch-box" x="20" y="190" width="170" height="60" rx="8"/>
+          <text class="arch-name" x="105" y="215" text-anchor="middle">Amazon S3</text>
+          <text class="arch-sub" x="105" y="235" text-anchor="middle" data-i18n="arch.s3Sub">Website files</text>
+
+          <!-- AI path -->
+          <rect class="arch-box" x="210" y="100" width="170" height="60" rx="8"/>
+          <text class="arch-name" x="295" y="125" text-anchor="middle">Amazon API Gateway</text>
+          <text class="arch-sub" x="295" y="145" text-anchor="middle" data-i18n="arch.apigwSub">API key, limits, CORS</text>
+          <line class="arch-line" x1="295" y1="160" x2="295" y2="188" marker-end="url(#arrow)"/>
+          <rect class="arch-box" x="210" y="190" width="170" height="60" rx="8"/>
+          <text class="arch-name" x="295" y="215" text-anchor="middle">AWS Lambda (Python)</text>
+          <text class="arch-sub" x="295" y="235" text-anchor="middle" data-i18n="arch.lambdaSub">Checks and score</text>
+          <line class="arch-line" x1="295" y1="250" x2="295" y2="278" marker-end="url(#arrow)"/>
+          <rect class="arch-box arch-box-ai" x="210" y="280" width="170" height="60" rx="8"/>
+          <text class="arch-name" x="295" y="305" text-anchor="middle">Amazon Bedrock</text>
+          <text class="arch-sub" x="295" y="325" text-anchor="middle" data-i18n="arch.bedrockSub">Amazon Nova 2 Lite</text>
+        </svg>
+        <figcaption class="small muted" data-i18n="how.archNote">All resources are created from code (AWS SAM).</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" aria-labelledby="bedrock-title">
+      <h2 id="bedrock-title" data-i18n="how.bedrockTitle">Amazon Bedrock integration</h2>
+      <ul class="plain-list">
+        <li data-i18n="how.bedrock1"></li>
+        <li data-i18n="how.bedrock2"></li>
+        <li data-i18n="how.bedrock3"></li>
+        <li data-i18n="how.bedrock4"></li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="model-title">
+      <h2 id="model-title" data-i18n="how.modelTitle">Selected AI model and why</h2>
+      <p data-i18n="how.model1"></p>
+      <p data-i18n="how.model2"></p>
+      <p data-i18n="how.model3"></p>
+    </section>
+
+    <section class="card" aria-labelledby="privacy-title">
+      <h2 id="privacy-title" data-i18n="how.privacyTitle">Responsible AI and privacy</h2>
+      <ul class="plain-list">
+        <li data-i18n="how.p1"></li>
+        <li data-i18n="how.p2"></li>
+        <li data-i18n="how.p3"></li>
+        <li data-i18n="how.p4"></li>
+        <li data-i18n="how.p5"></li>
+        <li data-i18n="how.p6"></li>
+        <li data-i18n="how.p7"></li>
+        <li data-i18n="how.p8"></li>
+      </ul>
+    </section>
+
+    <a class="btn btn-primary" href="builder.html" data-i18n="home.cta">Start a Report</a>
   </main>
 
   <footer class="site-footer">

@@ -68,12 +68,14 @@ def _extract_json(text: str):
         raise SchemaError("invalid JSON") from exc
 
 
-def _converse(system: str, user_message: str, max_tokens: int, temperature: float):
+def _converse(system: str, user_message, max_tokens: int, temperature: float):
+    """user_message is plain text, or a ready list of content blocks (for example text + image)."""
+    content = [{"text": user_message}] if isinstance(user_message, str) else user_message
     try:
         response = _client.converse(
             modelId=MODEL_ID,
             system=[{"text": system}],
-            messages=[{"role": "user", "content": [{"text": user_message}]}],
+            messages=[{"role": "user", "content": content}],
             inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
         )
     except ClientError as exc:

@@ -15,14 +15,14 @@ import scoring
 from bm_style import fix_bm
 from bedrock_client import BedrockError, call_json
 from channels import get_channels
+from letter import build_letter
 from constants import (
     CATEGORIES,
     EMERGENCY_EN,
     EMERGENCY_MS,
     EMERGENCY_REGEX,
     MAX_BODY_BYTES,
-    NOT_SUBMITTED_EN,
-    NOT_SUBMITTED_MS,
+    MAX_IMAGE_BODY_BYTES,
     OFF_TOPIC_EN,
     OFF_TOPIC_MS,
     VERIFY_NOTE_EN,
@@ -32,8 +32,10 @@ from validation import (
     RequestError,
     validate_ai_analyze,
     validate_ai_generate,
+    validate_ai_image,
     validate_analyze_request,
     validate_generate_request,
+    validate_image_request,
 )
 
 logger = logging.getLogger()
@@ -67,7 +69,28 @@ ERRORS = {
                  "Sesuatu telah berlaku pada perkhidmatan AI. Sila cuba lagi."),
     "server_error": (500, "Something went wrong. Please try again.",
                      "Sesuatu telah berlaku. Sila cuba lagi."),
+    "invalid_image": (400, "This file could not be used. Please choose a JPG, PNG or WebP photo.",
+                      "Fail ini tidak dapat digunakan. Sila pilih gambar JPG, PNG atau WebP."),
+    "image_too_large": (400, "This photo is too large. Please choose a smaller photo.",
+                        "Gambar ini terlalu besar. Sila pilih gambar yang lebih kecil."),
 }
+
+IMAGE_OFF_TOPIC_EN = (
+    "This photo does not appear to show a community issue. Please choose a photo of the "
+    "problem, such as a damaged road, rubbish, a streetlight or a drain."
+)
+IMAGE_OFF_TOPIC_MS = (
+    "Gambar ini nampaknya tidak menunjukkan isu komuniti. Sila pilih gambar masalah tersebut, "
+    "seperti jalan rosak, sampah, lampu jalan atau longkang."
+)
+IMAGE_NOTE_EN = (
+    "These are AI observations from the photo only. They are not confirmed facts. "
+    "Check them before you add them to your report."
+)
+IMAGE_NOTE_MS = (
+    "Ini ialah pemerhatian AI daripada gambar sahaja. Ia bukan fakta yang disahkan. "
+    "Semak dahulu sebelum menambahnya ke dalam laporan anda."
+)
 
 
 def _response(status_code: int, body: dict) -> dict:
@@ -122,9 +145,7 @@ def _score_block(details: dict, description: str) -> dict:
     }
 
 
-def _with_note(report: dict, note: str) -> dict:
-    """Add the 'not submitted' line to the end of a report (done in code, not by the AI)."""
-    return {"subject": report["subject"], "body": f"{report['body']}\n\n{note}"}
+
 
 
 def handle_analyze(req: dict, deadline: float, usage: dict) -> dict:
@@ -162,7 +183,7 @@ def handle_generate(req: dict, deadline: float, usage: dict) -> dict:
         prompts.GENERATE_SYSTEM,
         prompts.build_generate_message(req),
         validate_ai_generate,
-        max_tokens=1500,
+        max_tokens=2000,  # two full letters (BM + EN) need more room than the old short format
         temperature=0.4,
         deadline=deadline,
     )
@@ -176,11 +197,13 @@ def handle_generate(req: dict, deadline: float, usage: dict) -> dict:
     )
     answer_text = " ".join(a["answer"] for a in req["answers"])
 
-    # BM clean-up: fix known wrong words the AI sometimes writes.
-    report_ms = {
-        "subject": fix_bm(ai["report_ms"]["subject"]),
-        "body": fix_bm(ai["report_ms"]["body"]),
-    }
+    # Full formal letters: the AI wrote the main paragraphs, letter.py adds the
+    # addresses, date, salutation, closing paragraphs and signature (and fixes BM words).
+    category = CATEGORIES[req["category_id"]]
+    missing = [key for key in ("location", "date", "duration") if not details.get(key)]
+    report_ms = build_letter("ms", ai["report_ms"], category["label_ms"].lower(), missing)
+    report_en = build_letter("en", ai["report_en"], category["label_en"].lower(), missing)
+
     # Suggestions: fixed text for each missing detail (from code) first,
     # then at most 2 extra clarity tips from the AI. Maximum 5 in total.
     ai_tips = [{"en": s["en"], "ms": fix_bm(s["ms"])} for s in ai["improvement_suggestions"][:2]]
@@ -188,8 +211,8 @@ def handle_generate(req: dict, deadline: float, usage: dict) -> dict:
 
     return {
         "status": "ok",
-        "report_ms": _with_note(report_ms, NOT_SUBMITTED_MS),
-        "report_en": _with_note(ai["report_en"], NOT_SUBMITTED_EN),
+        "report_ms": report_ms,
+        "report_en": report_en,
         # The user's chosen category is the final one (they can correct the AI).
         "suggested_category": req["category_id"],
         "category": _category(req["category_id"]),
@@ -204,9 +227,39 @@ def handle_generate(req: dict, deadline: float, usage: dict) -> dict:
     }
 
 
+def handle_image(req: dict, deadline: float, usage: dict) -> dict:
+    """Feature 7. The photo stays in memory for this request only. It is never saved or logged."""
+    ai, tokens_in, tokens_out = call_json(
+        prompts.IMAGE_SYSTEM,
+        prompts.build_image_content(req),
+        validate_ai_image,
+        max_tokens=600,
+        temperature=0.2,
+        deadline=deadline,
+    )
+    usage["in"], usage["out"] = tokens_in, tokens_out
+
+    if ai["is_off_topic"]:
+        return {"status": "off_topic", "message_en": IMAGE_OFF_TOPIC_EN, "message_ms": IMAGE_OFF_TOPIC_MS}
+
+    observations = [{"en": o["en"], "ms": fix_bm(o["ms"])} for o in ai["observations"]]
+    to_confirm = [{"en": c["en"], "ms": fix_bm(c["ms"])} for c in ai["to_confirm"]]
+    return {
+        "status": "ok",
+        "category": _category(ai["category_id"]),
+        "observations": observations,
+        "to_confirm": to_confirm,
+        "emergency": _emergency(ai["is_emergency"]),
+        "note_en": IMAGE_NOTE_EN,
+        "note_ms": IMAGE_NOTE_MS,
+    }
+
+
+# route -> (input check, handler, largest request allowed in bytes)
 ROUTES = {
-    "/analyze": (validate_analyze_request, handle_analyze),
-    "/generate": (validate_generate_request, handle_generate),
+    "/analyze": (validate_analyze_request, handle_analyze, MAX_BODY_BYTES),
+    "/generate": (validate_generate_request, handle_generate, MAX_BODY_BYTES),
+    "/analyze-image": (validate_image_request, handle_image, MAX_IMAGE_BODY_BYTES),
 }
 
 
@@ -222,11 +275,11 @@ def handler(event, context):
         if route not in ROUTES:
             result_status = "not_found"
             return _error("not_found")
-        validate, handle = ROUTES[route]
+        validate, handle, max_bytes = ROUTES[route]
 
         raw_body = event.get("body") or ""
-        if len(raw_body.encode("utf-8")) > MAX_BODY_BYTES:
-            raise RequestError("input_too_long")
+        if len(raw_body.encode("utf-8")) > max_bytes:
+            raise RequestError("image_too_large" if route == "/analyze-image" else "input_too_long")
         try:
             body = json.loads(raw_body)
         except (json.JSONDecodeError, TypeError):

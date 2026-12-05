@@ -80,6 +80,14 @@ MAX_QUESTION = 300
 MAX_ANSWERS = 6
 MAX_BODY_BYTES = 20000
 
+# ---- Image analysis (Feature 7) ----------------------------------------------
+# The website shrinks photos to about 1280 px JPEG before sending (usually < 400 KB).
+# Limits: Bedrock accepts up to 3.75 MB per image; Lambda requests up to 6 MB.
+IMAGE_FORMATS = {"jpeg", "png", "webp"}
+MAX_IMAGE_BYTES = 3_000_000        # decoded image
+MAX_IMAGE_BODY_BYTES = 4_200_000   # whole JSON request (base64 adds about 33%)
+MIN_IMAGE_BYTES = 100
+
 # ---- Messages ---------------------------------------------------------------
 EMERGENCY_EN = (
     "This looks urgent. Call 999 (or 112 from a mobile phone) now. "
@@ -102,15 +110,6 @@ OFF_TOPIC_MS = (
 VERIFY_NOTE_EN = "Please verify with the relevant authority."
 VERIFY_NOTE_MS = "Sila sahkan dengan pihak berkuasa yang berkaitan."
 
-# Added by code (not the AI) to the end of every report. Idea from the PartyRock prototype.
-NOT_SUBMITTED_EN = (
-    "Note: This document only helps prepare the complaint and has not been submitted "
-    "to any authority."
-)
-NOT_SUBMITTED_MS = (
-    "Nota: Dokumen ini hanya membantu menyediakan aduan dan belum dihantar kepada "
-    "mana-mana pihak berkuasa."
-)
 
 # ---- Backup emergency keyword check (in case the AI misses it) --------------
 _EMERGENCY_PATTERNS = [

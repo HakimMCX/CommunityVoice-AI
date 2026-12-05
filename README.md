@@ -17,10 +17,15 @@ Browser -> CloudFront (HTTPS) -> S3 (website files)
 Browser -> API Gateway (API key, throttling, CORS) -> Lambda (Python) -> Amazon Bedrock
 ```
 
-- `backend/` : Lambda code (`/analyze` and `/generate`)
-- `frontend/` : plain HTML, CSS and JavaScript (added after the backend works)
+- `backend/` : Lambda code
+  - `POST /analyze`: category, missing details, follow-up questions, emergency check
+  - `POST /generate`: formal complaint letters in BM and EN (`letter.py` builds the letter layout)
+  - `POST /analyze-image`: AI observations from one photo (processed in memory, never stored)
+- `frontend/` : plain HTML, CSS and JavaScript (Home, Report Builder, Examples, How It Works)
 - `template.yaml` : AWS SAM file that creates every AWS resource
-- `scripts/` : deploy and test scripts (added with deployment)
+- `scripts/` : deploy, test and check scripts
+
+Daily cost protection: 200 API requests per day, 2 per second (in `template.yaml`, UsagePlan).
 
 ## Choosing the AI model
 
@@ -39,7 +44,8 @@ Both IDs were verified in ap-southeast-5 with
 - No AWS keys, passwords or personal data in this repository. Deploy with SSO sign-in only.
 - The server never stores complaint text. Logs contain only request ID, status, latency and token counts.
 - The API key is visible in the website, so it is not a secret. It only supports rate limiting.
-- Report history (later) stays in the user's own browser.
+- Photos are shrunk in the browser (which also drops hidden EXIF data such as GPS), checked once and never stored.
+- Report history stays in the user's own browser (localStorage), and only after "Save to History".
 
 ## Redeploying after the sandbox expires
 
@@ -50,6 +56,17 @@ aws sso login --profile cendekiawan
 powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1            # backend + website
 powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -FrontendOnly   # website only
 powershell -ExecutionPolicy Bypass -File scripts\test-api.ps1          # API tests with curl
+python scripts\fetch-test-photo.py ; python scripts\test-photo-api.py   # real photo test
+```
+
+Local checks (no AWS needed):
+
+```powershell
+python scripts\make-test-image.py
+python scripts\check-bm.py        # letter format + BM word fixer
+python scripts\check-image.py     # photo input rules
+python scripts\check-i18n.py      # every text exists in BM and EN
+python scripts\check-ids.py       # every page element used by builder.js exists
 ```
 
 The deploy script writes `frontend/config.json` (API address and the public

@@ -1,10 +1,15 @@
 """Input checks (what the website sends) and output checks (what the AI returns)."""
 
+import base64
+import binascii
 import re
 
 from constants import (
     CATEGORIES,
     DETAIL_KEYS,
+    IMAGE_FORMATS,
+    MAX_IMAGE_BYTES,
+    MIN_IMAGE_BYTES,
     MAX_ANSWER,
     MAX_ANSWERS,
     MAX_DATE,
@@ -159,13 +164,17 @@ def validate_ai_analyze(data) -> dict:
     }
 
 
+_LETTER_PARAGRAPHS = ("introduction", "issue", "impact", "request")
+
+
 def _report(value, name: str) -> dict:
+    """The AI writes the subject topic and four paragraphs. letter.py builds the rest."""
     if not isinstance(value, dict):
         raise SchemaError(f"{name} must be an object")
-    return {
-        "subject": _text(value.get("subject"), f"{name}.subject", 200),
-        "body": _text(value.get("body"), f"{name}.body", 4000),
-    }
+    report = {"subject_topic": _text(value.get("subject_topic"), f"{name}.subject_topic", 200)}
+    for key in _LETTER_PARAGRAPHS:
+        report[key] = _text(value.get(key), f"{name}.{key}", 1500)
+    return report
 
 
 def validate_ai_generate(data) -> dict:
@@ -194,4 +203,74 @@ def validate_ai_generate(data) -> dict:
         "report_en": _report(data.get("report_en"), "report_en"),
         "details_present": _require_bool_dict(data.get("details_present"), "details_present"),
         "improvement_suggestions": suggestions,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Image analysis (Feature 7). The image is checked here and kept only in memory.
+# ---------------------------------------------------------------------------
+def _image_type(raw: bytes):
+    """Real file type from the first bytes (not trusting the name the browser sent)."""
+    if raw[:3] == b"\xff\xd8\xff":
+        return "jpeg"
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def validate_image_request(body: dict) -> dict:
+    image_format = body.get("image_format")
+    data = body.get("image_base64")
+    if image_format not in IMAGE_FORMATS or not isinstance(data, str) or not data:
+        raise RequestError("invalid_image")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError):
+        raise RequestError("invalid_image") from None
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise RequestError("image_too_large")
+    if len(raw) < MIN_IMAGE_BYTES or _image_type(raw) != image_format:
+        raise RequestError("invalid_image")
+
+    hint = body.get("category_hint") or ""
+    if hint and hint not in CATEGORIES:
+        raise RequestError("invalid_input")
+    return {"image_bytes": raw, "image_format": image_format, "category_hint": hint}
+
+
+def _bilingual_list(value, limit: int) -> list:
+    items = []
+    if isinstance(value, list):
+        for item in value[:limit]:
+            if (
+                isinstance(item, dict)
+                and isinstance(item.get("en"), str)
+                and isinstance(item.get("ms"), str)
+                and item["en"].strip()
+                and item["ms"].strip()
+            ):
+                items.append({"en": item["en"].strip()[:300], "ms": item["ms"].strip()[:300]})
+    return items
+
+
+def validate_ai_image(data) -> dict:
+    if not isinstance(data, dict):
+        raise SchemaError("answer must be an object")
+    if data.get("is_off_topic") is True:
+        return {"is_off_topic": True}
+
+    category_id = data.get("category_id")
+    if category_id not in CATEGORIES:
+        raise SchemaError("category_id is not valid")
+    observations = _bilingual_list(data.get("observations"), 5)
+    if not observations:
+        raise SchemaError("observations missing")
+    return {
+        "is_off_topic": False,
+        "is_emergency": data.get("is_emergency") is True,
+        "category_id": category_id,
+        "observations": observations,
+        "to_confirm": _bilingual_list(data.get("to_confirm"), 4),
     }

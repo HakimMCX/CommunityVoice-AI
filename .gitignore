@@ -15,6 +15,13 @@ __pycache__/
 .pytest_cache/
 .venv/
 
+# Generated test picture
+scripts/test-image.png
+scripts/test-image.b64
+scripts/test-photo.jpg
+scripts/test-photo.b64
+scripts/test-photo-source.txt
+
 # OS / editor
 .DS_Store
 Thumbs.db

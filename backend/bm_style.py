@@ -14,7 +14,7 @@ BAHASA MELAYU STYLE RULES (very important)
 - Write the Bahasa Melayu text naturally from the facts. Do not translate the English word by word.
 - Use only real, common Bahasa Melayu words. If unsure of a word, use a simpler common word.
 - Preferred terms: accident = kemalangan; motorcyclist = penunggang motosikal; driver = pemandu; road users = pengguna jalan raya; vehicle = kenderaan; pothole = lubang jalan; streetlight = lampu jalan; drain = longkang; rubbish = sampah; flood = banjir; authority = pihak berkuasa; inspect = memeriksa; repair = membaiki; government = kerajaan; please state = sila nyatakan; please include = sila sertakan; if possible = jika boleh; to notice = perasan / mula menyedari; to locate = mengesan.
-- Never use: kecelakaan, pengendara, kendaraan, jalanan, trotoar, pemerintah, Ikalankan, melokalisasikan.
+- Never use: kecelakaan, pengendara, kendaraan, jalanan, trotoar, pemerintah, Ikalankan, melokalisasikan, keparahan, menyebutkan, memperburuk.
 - Do not start a sentence or a title with "Adalah"."""
 
 # (wrong word, correct word). Matched as whole words, case-insensitive.
@@ -30,6 +30,11 @@ _REPLACEMENTS = [
     ("trotoar", "kaki lima"),
     ("pemerintah", "kerajaan"),
     ("ikalankan", "sertakan"),
+    ("keparahan", "tahap keterukan"),
+    ("menyebutkan", "menyebut"),
+    ("memperburuk", "memburukkan"),
+    ("memperburukkan", "memburukkan"),
+    ("tidak diubahkan", "tidak berubah"),
     ("melokalisasikannya", "mengesannya"),
     ("melokalisikannya", "mengesannya"),
     ("melokalisasikan", "mengesan"),
