@@ -139,6 +139,13 @@ a:hover { color: var(--primary-hover); }
 @media (min-width: 860px) {
   .nav-row { width: auto; gap: 16px; }
 }
+/* Phones and tablets: logo, menu and switches each centered on their own row */
+@media (max-width: 859px) {
+  .header-inner { flex-direction: column; justify-content: center; padding-top: 12px; padding-bottom: 12px; }
+  .nav-row { flex-direction: column; justify-content: center; gap: 8px; }
+  .nav-list { justify-content: center; }
+  .header-controls { justify-content: center; }
+}
 
 /* Theme switch (left) and language switch (right) */
 .header-controls { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -182,7 +189,19 @@ a:hover { color: var(--primary-hover); }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
 
 /* ---- Cards, sections ------------------------------------------------ */
-main { padding: 24px 0 40px; }
+/* Space between the top bar, the page content and the footer.
+   "main.container" is needed: a plain "main" rule loses to ".container" and gets no top/bottom space. */
+main.container { padding-top: 32px; padding-bottom: 56px; }
+@media (min-width: 700px) { main.container { padding-top: 40px; padding-bottom: 64px; } }
+
+/* Centered page title + intro (Report Builder, Examples, How It Works) */
+.page-head { text-align: center; max-width: 760px; margin: 0 auto 28px; }
+.page-head h1 { margin-bottom: 0.4em; }
+.page-head .lead { margin: 0 auto; }
+.page-cta { text-align: center; margin-top: 28px; }
+.page-note { text-align: center; margin-top: 16px; }
+/* Text-heavy pages read better in a narrower, centered column */
+main.container.page-narrow { max-width: 900px; }
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 20px 16px; margin-bottom: 16px;
@@ -206,7 +225,7 @@ main { padding: 24px 0 40px; }
 }
 
 /* ---- Home ----------------------------------------------------------- */
-.hero { padding: 24px 0 8px; }
+.hero { padding: 0 0 8px; }
 .hero h1 { font-size: 2rem; max-width: 720px; }
 @media (min-width: 700px) { .hero h1 { font-size: 2.5rem; } }
 
@@ -398,7 +417,7 @@ details > summary {
 .divider { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
 
 /* ---- Footer --------------------------------------------------------- */
-.site-footer { background: var(--card); border-top: 1px solid var(--border); padding: 24px 0; font-size: 0.95rem; }
+.site-footer { background: var(--card); border-top: 1px solid var(--border); padding: 32px 0; font-size: 0.95rem; }
 .footer-grid { display: grid; gap: 16px; }
 @media (min-width: 800px) { .footer-grid { grid-template-columns: 1fr 2fr 2fr; } }
 .site-footer h2 { font-size: 1rem; margin-bottom: 6px; }
